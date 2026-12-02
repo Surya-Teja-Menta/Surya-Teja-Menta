@@ -38,6 +38,8 @@ jobs:
             git push
           fi
       - uses: withastro/action@v3
+        with:
+          node-version: 22
 
   deploy:
     needs: build
