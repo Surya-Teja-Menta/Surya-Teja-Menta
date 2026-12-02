@@ -101,7 +101,7 @@ Century Gothic throughout: bold for display and titles, regular for text. Questr
 
 ## Layout
 
-- Home (wide screens): the page itself does not scroll. One wheel gesture, swipe or key press moves the camera exactly one panel along a curved path (Catmull-Rom spline through the panel positions); links and the dot menu jump to any panel.
+- Home (wide screens): the camera is tied directly to the scroll position (scroll 1px, it moves 1px) and sweeps a curved path through the panels, resting briefly on each; links and the dot menu scroll to any panel.
 - Panel order: Hello, Now, Work, About, Skills, Adyora, Writing, Projects, Connect, spaced so only one panel is ever on screen at rest.
 - Below 900px wide, on short screens, with reduced motion or without JS: panels stack in one column, rails scroll sideways, nothing is hidden.
 - Inner pages (Work, About) are normal pages; each section opens on a rule with a short bold red tab.

@@ -170,26 +170,16 @@ p {
   grid-column: 1 / -1;
 }
 
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(1.2rem);
-  transition:
-    opacity 0.8s var(--ease-out),
-    transform 0.8s var(--ease-out);
-}
-.js [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
+/* Reveals are tied to the scroll position, so things move WITH your finger, never after it.
+   Browsers without scroll-driven animations simply show everything. */
+@supports (animation-timeline: view()) {
+  [data-reveal] { animation-name: rv; animation-duration: 1ms; animation-timing-function: linear; animation-fill-mode: both; }
+  html [data-reveal] { animation-timeline: view(); animation-range-start: entry 0%; animation-range-end: entry 40%; }
+  @keyframes rv { from { opacity: 0; transform: translate3d(0, 1.4rem, 0); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
+  html { scroll-behavior: auto !important; }
+  [data-reveal] { animation: none; }
 }
 
 .text-action {

@@ -249,155 +249,115 @@ const pos = (id: string) => `--c:${P[id].c};--r:${P[id].r}`;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
 
-  // ---------- Stage mode: the page does not scroll. One gesture moves the camera exactly one panel. ----------
+  // ---------- Stage mode: the camera is tied directly to the scroll position. Scroll 1px, it moves 1px. ----------
   let on = false;
-  let idx = 0; // the panel we are heading to / resting on
-  let pos = 0; // camera position along the path, in panel units (fractional while moving)
-  let raf = 0;
-  let moving = false;
-  let shown = -1;
+  let active = -1;
+  let stepPx = 1;
+  let topPx = 0;
 
   const clamp = (n: number) => Math.max(0, Math.min(N - 1, n));
-  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  // A short rest on each panel, then the move: the middle 80% of each step does the travelling.
+  const dwell = (t: number) => {
+    const x = Math.max(0, Math.min(1, (t - 0.1) / 0.8));
+    return x * x * (3 - 2 * x);
+  };
 
   function render(f: number) {
-    f = Math.max(0, Math.min(N - 1, Number.isFinite(f) ? f : 0));
+    f = clamp(Number.isFinite(f) ? f : 0);
     const i = Math.min(N - 2, Math.floor(f));
-    const t = f - i;
+    const t = dwell(f - i);
     // Catmull-Rom spline through the panel positions: the camera sweeps a curve.
     const p0 = pts[Math.max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, N - 1)];
     const cr = (a: number, b: number, c: number, d: number) =>
       0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
     world.style.transform = `translate3d(${(-cr(p0.c, p1.c, p2.c, p3.c) * 100).toFixed(3)}vw, ${(-cr(p0.r, p1.r, p2.r, p3.r) * 100).toFixed(3)}svh, 0)`;
-    if (bar) bar.style.transform = `scaleX(${(f / (N - 1)).toFixed(4)})`;
-  }
-
-  function mark(i: number) {
-    if (i === shown) return;
-    shown = i;
-    setNav(panels[i].id);
-    goLinks.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-  }
-
-  function moveTo(i: number, instant = false) {
-    i = clamp(i);
-    cancelAnimationFrame(raf);
-    idx = i;
-    mark(i);
-    history.replaceState(null, '', i === 0 ? location.pathname : '#' + panels[i].id);
-    if (instant || reduce.matches) {
-      pos = i;
-      moving = false;
-      render(pos);
-      return;
+    const near = Math.round(f);
+    if (near !== active) {
+      active = near;
+      setNav(panels[near].id);
+      goLinks.forEach((a, k) => (k === near ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     }
-    const from = pos;
-    const dist = Math.abs(i - from);
-    if (dist < 0.001) return;
-    const dur = Math.min(1700, 700 + 260 * dist);
-    const t0 = performance.now();
-    moving = true;
-    const step = (now: number) => {
-      const p = Math.min(1, Math.max(0, (now - t0) / dur));
-      pos = from + (i - from) * ease(p);
-      render(pos);
-      if (p < 1) raf = requestAnimationFrame(step);
-      else {
-        pos = i;
-        moving = false;
-        render(pos);
-      }
-    };
-    raf = requestAnimationFrame(step);
   }
+
+  const measure = () => {
+    stepPx = window.innerHeight * 1.1;
+    topPx = stage.getBoundingClientRect().top + window.scrollY;
+  };
+  const fromScroll = () => (window.scrollY - topPx) / stepPx;
+  const goTo = (i: number, smooth = true) =>
+    window.scrollTo({ top: topPx + clamp(i) * stepPx, behavior: smooth ? 'smooth' : 'auto' });
 
   function enable() {
     if (on) return;
     on = true;
     root.classList.add('stage-on');
     root.classList.remove('fx-on');
-    window.scrollTo(0, 0);
+    stage.style.height = `${(N - 1) * 110 + 100}vh`;
+    measure();
     const k = panels.findIndex((p) => '#' + p.id === location.hash);
-    moveTo(k > 0 ? k : 0, true);
+    if (k > 0) goTo(k, false);
+    render(fromScroll());
   }
   function disable() {
     const was = on;
+    const at = Math.round(clamp(fromScroll()));
     on = false;
-    cancelAnimationFrame(raf);
-    moving = false;
     root.classList.remove('stage-on');
+    stage.style.height = '';
     world.style.transform = '';
-    if (bar) bar.style.transform = 'scaleX(0)';
     if (!reduce.matches) root.classList.add('fx-on');
     setupFx();
-    if (was) panels[idx].scrollIntoView({ behavior: 'auto' });
+    if (was) panels[at].scrollIntoView({ behavior: 'auto' });
   }
   const sync = () => (mq.matches ? enable() : disable());
   mq.addEventListener('change', sync);
   reduce.addEventListener('change', sync);
 
-  // Mouse wheel and trackpad. A burst of wheel events (including trackpad inertia) counts as ONE gesture.
-  let lastWheel = 0;
-  let spent = false;
-  window.addEventListener(
-    'wheel',
-    (e) => {
-      if (!on || e.ctrlKey) return;
-      const t = e.target as HTMLElement;
-      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      if (t.closest('.rail') && (horizontal || e.shiftKey)) return; // let a sideways list scroll itself
-      e.preventDefault();
-      if (horizontal) return;
-      const now = performance.now();
-      const gap = now - lastWheel;
-      lastWheel = now;
-      if (moving) return;
-      if (gap > 160) spent = false; // quiet for a moment: a new gesture begins
-      if (spent || Math.abs(e.deltaY) < 2) return;
-      spent = true;
-      moveTo(idx + Math.sign(e.deltaY));
-    },
-    { passive: false }
-  );
+  // Every frame, compare the scroll position with what is drawn and redraw if it moved. No events to miss.
+  let lastY = -1;
+  function frame() {
+    if (on) {
+      const y = window.scrollY;
+      if (y !== lastY) {
+        lastY = y;
+        render(fromScroll());
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.addEventListener('resize', () => {
+    if (!on) return;
+    measure();
+    lastY = -1;
+  });
+  window.addEventListener('load', () => {
+    if (!on) return;
+    measure();
+    render(fromScroll());
+  });
 
-  // Touch: one swipe moves one panel; sideways lists keep their own horizontal swipe.
-  let tx = 0;
-  let ty = 0;
-  window.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-  window.addEventListener(
-    'touchend',
-    (e) => {
-      if (!on || moving) return;
-      const dx = e.changedTouches[0].clientX - tx;
-      const dy = e.changedTouches[0].clientY - ty;
-      if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.3) moveTo(idx + (dy < 0 ? 1 : -1));
-    },
-    { passive: true }
-  );
-
-  // Keyboard.
+  // Keys move one panel at a time (smoothly).
   window.addEventListener('keydown', (e) => {
     if (!on || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target as HTMLElement;
     if (t.closest('input, textarea, select, [data-svg], .rail, button, iframe, a')) return;
-    const next = ['ArrowDown', 'PageDown', 'ArrowRight', ' '];
-    const prev = ['ArrowUp', 'PageUp', 'ArrowLeft'];
-    if (next.includes(e.key) || prev.includes(e.key) || e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      if (moving) return;
-      moveTo(e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : idx + (next.includes(e.key) ? 1 : -1));
-    }
+    const cur = Math.round(clamp(fromScroll()));
+    if (['ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); goTo(cur + 1); }
+    else if (['ArrowUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); goTo(cur - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); goTo(N - 1); }
   });
 
-  // Links to a section move the camera there; outside stage mode they scroll normally.
+  // Links to a section scroll the camera there; outside stage mode they scroll normally.
   document.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
-    const norm = (x: string) => x.replace(/index\.html$/, '');
+    const norm = (x: string) => x.replace(/index.html$/, '');
     if (!a || !on || norm(a.pathname) !== norm(location.pathname) || !a.hash) return;
     const k = panels.findIndex((p) => '#' + p.id === a.hash);
     if (k >= 0) {
       e.preventDefault();
-      moveTo(k);
+      goTo(k);
     }
   });
 
@@ -406,37 +366,17 @@ const pos = (id: string) => `--c:${P[id].c};--r:${P[id].r}`;
     if (!on) return;
     const p = (e.target as HTMLElement).closest<HTMLElement>('[data-panel]');
     const k = p ? panels.indexOf(p) : -1;
-    if (k >= 0 && k !== idx) moveTo(k, true);
+    if (k >= 0 && k !== Math.round(clamp(fromScroll()))) goTo(k, false);
   });
-  window.addEventListener('hashchange', () => {
-    const k = panels.findIndex((p) => '#' + p.id === location.hash);
-    if (on && k >= 0 && k !== idx) moveTo(k);
-  });
-  window.addEventListener('resize', () => on && render(pos));
 
   // ---------- Flat layout (phones, tablets, reduced motion): things rise in as you scroll. ----------
-  let io: IntersectionObserver | null = null;
+  let tagged = false;
   function setupFx() {
-    if (io || reduce.matches || !('IntersectionObserver' in window)) return;
-    const items = stage.querySelectorAll<HTMLElement>(
-      '.panel-in > *, .portrait, .hero-right > *, .now-stack li, .rail-item, .pred li'
-    );
-    io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            (e.target as HTMLElement).classList.add('in');
-            io!.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px', threshold: 0.08 }
-    );
-    items.forEach((el, k) => {
-      el.classList.add('fx');
-      el.style.setProperty('--d', `${(k % 4) * 70}ms`);
-      io!.observe(el);
-    });
+    if (tagged || reduce.matches) return;
+    tagged = true;
+    stage
+      .querySelectorAll<HTMLElement>('.panel-in > *, .portrait, .hero-right > *, .now-stack li, .rail-item, .pred li')
+      .forEach((el) => el.classList.add('fx'));
   }
   if ('IntersectionObserver' in window) {
     const spy = new IntersectionObserver(
@@ -532,21 +472,22 @@ const pos = (id: string) => `--c:${P[id].c};--r:${P[id].r}`;
 
   @media (min-width: 900px) { .now-grid { grid-template-columns: 1.5fr 1fr; } }
 
-  /* scroll effects for phones and tablets: things rise in from alternating sides */
-  .fx-on .fx { opacity: 0; transform: translate3d(0, 2.2rem, 0); transition: opacity 0.8s var(--ease-out) var(--d, 0ms), transform 0.9s var(--ease-out) var(--d, 0ms); }
-  .fx-on .rail-item.fx { transform: translate3d(2.5rem, 0, 0); }
-  .fx-on .portrait.fx { transform: scale(0.9); }
-  .fx-on .fx.in { opacity: 1; transform: none; }
-  @supports (animation-timeline: scroll()) {
-    .fx-on .portrait { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
-    @keyframes drift { to { translate: 0 -2.5rem; scale: 0.88; opacity: 0.55; } }
+  /* Scroll effects for phones and tablets. They are tied to the scroll position, so things move WITH your finger,
+     never after it. Browsers without scroll-driven animations just show everything plainly. */
+  @supports (animation-timeline: view()) {
+    .fx-on .fx { animation-name: rise; animation-duration: 1ms; animation-timing-function: linear; animation-fill-mode: both; }
+    html.fx-on .fx { animation-timeline: view(); animation-range-start: entry 0%; animation-range-end: entry 45%; }
+    .fx-on .rail-item.fx { animation-name: rise-x; }
+    @keyframes rise { from { opacity: 0; transform: translate3d(0, 1.6rem, 0); } to { opacity: 1; transform: none; } }
+    @keyframes rise-x { from { opacity: 0; transform: translate3d(1.6rem, 0, 0); } to { opacity: 1; transform: none; } }
+    .fx-on .portrait { animation-name: drift; animation-duration: 1ms; animation-timing-function: linear; animation-fill-mode: both; }
+    html.fx-on .portrait { animation-timeline: scroll(root); animation-range-start: 0; animation-range-end: 80vh; }
+    @keyframes drift { to { translate: 0 -2rem; opacity: 0.6; } }
   }
 
   /* ---------- stage mode: one big plane; the camera travels it ---------- */
-  html.stage-on, html.stage-on body { overflow: hidden; height: 100%; overscroll-behavior: none; }
-  .stage-on .stage .rig { position: relative; height: 100svh; overflow: clip; touch-action: none; }
-  .stage-on .rail { touch-action: pan-x; }
-  .stage-on .graph-svg { touch-action: none; }
+  .stage-on .stage .rig { position: sticky; top: 0; height: 100svh; overflow: clip; }
+  .stage-on .rail { touch-action: pan-x pan-y; }
   .stage-on .stage .minimap { display: block; }
   .stage-on .stage .world { position: absolute; inset: 0; will-change: transform; backface-visibility: hidden; }
   .stage-on .panel { position: absolute; left: calc(var(--c) * 100vw); top: calc(var(--r) * 100svh); width: 100vw; height: 100svh; padding: calc(var(--header-h) + 1rem) var(--gutter) 3.5rem; border: 0; overflow: clip; display: grid; align-content: center; }
