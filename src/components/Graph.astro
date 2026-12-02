@@ -121,7 +121,7 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
       if (sp > 10) { n.vx = (n.vx / sp) * 10; n.vy = (n.vy / sp) * 10; }
       if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; }
       else { n.x += n.vx * alpha; n.y += n.vy * alpha; }
-      const m = Math.min(70, W * 0.16);
+      const m = Math.min(70, W * 0.2);
       n.x = Math.max(m, Math.min(W - m, n.x));
       n.y = Math.max(34, Math.min(H - 40, n.y));
     }
@@ -327,4 +327,10 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
   .graph-clear { justify-self: start; color: var(--paper-2); border-color: transparent; text-decoration: underline; text-underline-offset: 0.25em; padding-left: 0; }
   .graph-clear:hover { color: var(--gold); }
   @media (max-width: 899px) { .graph-canvas { min-height: 38rem; } }
+  @media (max-width: 640px) {
+    .graph-canvas { min-height: 46rem; }
+    .graph-svg .lbl { font-size: 11px; }
+    .graph-svg .lbl.w1 { display: none; }
+    .graph-svg .node.show .lbl.w1 { display: block; }
+  }
 </style>
