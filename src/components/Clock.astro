@@ -1,0 +1,121 @@
+---
+// A live elapsed-time readout: years, months, days and h:m:s since `since`.
+interface Props {
+  since: string;
+  size?: 'large' | 'small';
+  label: string;
+}
+const { since, size = 'large', label } = Astro.props;
+---
+
+<p class:list={['clock', 'mono', size]} data-clock={since} aria-label={label}>
+  <span class="u"><b data-k="y">0</b><i>y</i></span>
+  <span class="u"><b data-k="mo">00</b><i>m</i></span>
+  <span class="u"><b data-k="d">00</b><i>d</i></span>
+  <span class="t"><b data-k="h">00</b>:<b data-k="mi">00</b>:<b data-k="s">00</b></span>
+</p>
+
+<script>
+  const addMonths = (d: Date, n: number) => {
+    const r = new Date(d);
+    r.setMonth(r.getMonth() + n);
+    return r;
+  };
+
+  function elapsed(start: Date, now: Date) {
+    let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+    if (addMonths(start, months) > now) months -= 1;
+    const anchor = addMonths(start, months);
+    let rest = Math.max(0, Math.floor((now.getTime() - anchor.getTime()) / 1000));
+    const d = Math.floor(rest / 86400);
+    rest -= d * 86400;
+    const h = Math.floor(rest / 3600);
+    rest -= h * 3600;
+    const mi = Math.floor(rest / 60);
+    const s = rest - mi * 60;
+    return { y: Math.floor(months / 12), mo: months % 12, d, h, mi, s };
+  }
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-clock]').forEach((el) => {
+    const start = new Date(el.dataset.clock!);
+    const cells = Object.fromEntries(
+      [...el.querySelectorAll<HTMLElement>('[data-k]')].map((c) => [c.dataset.k, c])
+    ) as Record<string, HTMLElement>;
+
+    const paint = (v: ReturnType<typeof elapsed>) => {
+      cells.y.textContent = String(v.y);
+      cells.mo.textContent = pad(v.mo);
+      cells.d.textContent = pad(v.d);
+      cells.h.textContent = pad(v.h);
+      cells.mi.textContent = pad(v.mi);
+      cells.s.textContent = pad(v.s);
+    };
+    const tick = () => paint(elapsed(start, new Date()));
+
+    if (reduce) {
+      tick();
+    } else {
+      const target = elapsed(start, new Date());
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const p = Math.min(1, (t - t0) / 1600);
+        const e = 1 - Math.pow(1 - p, 4);
+        paint({
+          y: Math.round(target.y * e),
+          mo: Math.round(target.mo * e),
+          d: Math.round(target.d * e),
+          h: Math.round(target.h * e),
+          mi: Math.round(target.mi * e),
+          s: Math.round(target.s * e),
+        });
+        if (p < 1) requestAnimationFrame(step);
+        else tick();
+      };
+      requestAnimationFrame(step);
+    }
+    setInterval(tick, 1000);
+  });
+</script>
+
+<style>
+  .clock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5em;
+    margin: 0;
+    color: var(--paper);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .large {
+    font-size: clamp(1.6rem, 0.9rem + 2.6vw, 3rem);
+  }
+  .small {
+    font-size: var(--step-1);
+  }
+  .clock b {
+    display: inline-block;
+    min-width: 1.15em;
+    text-align: center;
+    font-weight: 700;
+  }
+  .u b:first-child {
+    min-width: 0.6em;
+  }
+  .clock i {
+    font-style: normal;
+    font-weight: 400;
+    font-size: 0.42em;
+    color: var(--paper-3);
+    margin-left: 0.1em;
+    letter-spacing: 0.04em;
+  }
+  .t {
+    color: var(--gold);
+  }
+</style>

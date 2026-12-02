@@ -1,0 +1,190 @@
+---
+import '../styles/global.css';
+import { person, links } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  current?: string;
+  footer?: boolean;
+}
+const { title, description, current, footer = true } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  { id: 'top', label: 'Home', href: '/#top' },
+  { id: 'work', label: 'Work', href: '/#work' },
+  { id: 'about', label: 'About', href: '/#about' },
+  { id: 'skills', label: 'Skills', href: '/#skills' },
+  { id: 'writing', label: 'Writing', href: '/#writing' },
+  { id: 'projects', label: 'Projects', href: '/#projects' },
+  { id: 'youtube', label: 'YouTube', href: '/youtube.html' },
+  { id: 'contact', label: 'Connect', href: '/#contact' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={person.name} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#050505" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/android-chrome-512x512.png', Astro.site)} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="progress" aria-hidden="true"><i data-progress></i></div>
+    <header class="top">
+      <a class="mark" href="/" aria-label={`${person.name}, home`}>
+        <span class="mark-name">Surya Teja Menta</span>
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>
+        <span class="sr-only">Menu</span><i></i><i></i>
+      </button>
+      <nav aria-label="Main" id="site-nav" data-nav>
+        <ul>
+          {
+            nav.map((n) => (
+              <li>
+                <a href={n.href} data-nav-id={n.id} aria-current={current === n.id ? 'page' : undefined}>
+                  {n.label}
+                </a>
+              </li>
+            ))
+          }
+          <li><a href={person.resume} target="_blank" rel="noopener">Resume</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    {
+      footer && (
+        <footer class="signal" id="contact">
+          <div class="wrap">
+            <div class="plate-head">
+              <h2>Get in touch</h2>
+              <span class="coord note">Open to conversations about AI engineering</span>
+            </div>
+            <div class="signal-grid">
+              <a class="signal-mail" href={`mailto:${person.email}`}>
+                {person.email}
+              </a>
+              <ul class="signal-links">
+                {links.map((l) => (
+                  <li>
+                    <a href={l.href} target="_blank" rel="noopener">
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href={person.resume} target="_blank" rel="noopener">
+                    Resume (PDF)
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <p class="colophon note">© {new Date().getFullYear()} {person.name}. Set in Century Gothic.</p>
+          </div>
+        </footer>
+      )
+    }
+
+    <script>
+      // Reading progress bar, and the phone menu.
+      const bar = document.querySelector('[data-progress]') as HTMLElement | null;
+      let ticking = false;
+      const prog = () => {
+        ticking = false;
+        const h = document.documentElement.scrollHeight - innerHeight;
+        if (bar) bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
+      };
+      addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(prog); } }, { passive: true });
+      prog();
+      const btn = document.querySelector<HTMLButtonElement>('[data-menu]');
+      const nav = document.querySelector<HTMLElement>('[data-nav]');
+      btn?.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        nav?.toggleAttribute('data-open', open);
+      });
+      nav?.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('a')) { btn?.setAttribute('aria-expanded', 'false'); nav.removeAttribute('data-open'); }
+      });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape') { btn?.setAttribute('aria-expanded', 'false'); nav?.removeAttribute('data-open'); } });
+    </script>
+    <script>
+      const els = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add('is-in');
+                io.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' }
+        );
+        els.forEach((el) => io.observe(el));
+      } else {
+        els.forEach((el) => el.classList.add('is-in'));
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: -999px; top: 0.5rem; z-index: 60; background: var(--gold); color: var(--sky); padding: 0.5rem 0.9rem; font-weight: 700; }
+  .skip:focus { left: 0.5rem; }
+  .top { position: fixed; inset: 0 0 auto 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem var(--gutter); background: var(--sky); border-bottom: 1px solid var(--grid); }
+  .mark { display: inline-flex; align-items: center; color: var(--paper); text-decoration: none; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; }
+  .top ul { display: flex; gap: clamp(0.7rem, 0.1rem + 1.3vw, 1.5rem); list-style: none; margin: 0; padding: 0; }
+  .top nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper-2); text-decoration: none; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .top nav a:hover, .top nav a[aria-current='page'] { color: var(--paper); }
+  .top nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 0.5em; }
+  .top nav a[data-nav-id='youtube'] { color: var(--gold); border: 2px solid var(--gold); border-radius: 999px; padding: 0 0.9rem; min-height: 36px; }
+  .top nav a[data-nav-id='youtube']:hover, .top nav a[data-nav-id='youtube'][aria-current='page'] { background: var(--gold); color: var(--sky); text-decoration: none; }
+  .menu-btn { display: none; position: relative; width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; }
+  .menu-btn i { position: absolute; left: 11px; right: 11px; height: 2px; background: var(--paper); transition: transform 0.3s var(--ease-out), top 0.3s var(--ease-out); }
+  .menu-btn i:first-of-type { top: 18px; }
+  .menu-btn i:last-of-type { top: 26px; }
+  .menu-btn[aria-expanded='true'] i:first-of-type { top: 22px; transform: rotate(45deg); }
+  .menu-btn[aria-expanded='true'] i:last-of-type { top: 22px; transform: rotate(-45deg); }
+  @media (max-width: 1180px) {
+    .menu-btn { display: block; }
+    .top nav { position: fixed; inset: var(--header-h) 0 auto 0; background: var(--sky); border-bottom: 1px solid var(--grid-strong); padding: 0.5rem var(--gutter) 1.2rem; transform: translateY(-110%); visibility: hidden; transition: transform 0.4s var(--ease-out), visibility 0s 0.4s; }
+    .top nav[data-open] { transform: none; visibility: visible; transition: transform 0.4s var(--ease-out); }
+    .top ul { flex-direction: column; gap: 0; }
+    .top nav a { width: 100%; min-height: 52px; font-size: 1.1rem; border-bottom: 1px solid var(--grid); }
+    .top nav a[aria-current='page'] { text-decoration: none; color: var(--gold); }
+    .top nav a[data-nav-id='youtube'] { border: 0; border-bottom: 1px solid var(--grid); border-radius: 0; padding: 0; min-height: 52px; }
+  }
+  .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 50; pointer-events: none; }
+  .progress i { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; }
+  .signal { border-top: 1px solid var(--grid); padding-block: clamp(4rem, 3rem + 5vw, 7rem) 2.5rem; }
+  .signal-grid { display: grid; gap: 2rem; align-items: end; }
+  @media (min-width: 900px) { .signal-grid { grid-template-columns: 1.6fr 1fr; } }
+  .signal-mail { font-weight: 700; letter-spacing: -0.04em; font-size: clamp(1.35rem, 0.6rem + 3.4vw, 3.4rem); line-height: 1.1; color: var(--paper); text-decoration: none; overflow-wrap: anywhere; background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 3px no-repeat; transition: background-size 0.5s var(--ease-out), color 0.2s; padding-bottom: 0.15em; }
+  .signal-mail:hover { color: var(--gold); background-size: 100% 3px; }
+  .signal-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 1.5rem; }
+  .signal-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--paper-2); text-decoration: none; }
+  .signal-links a:hover { color: var(--gold); }
+  .colophon { margin-top: 4rem; }
+</style>

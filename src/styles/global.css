@@ -1,0 +1,234 @@
+@import '@fontsource/questrial';
+
+:root {
+  --sky: #050505;
+  --sky-2: #121212;
+  --paper: #f4efe6;
+  --paper-2: #e2ded5;
+  --paper-3: #bfbab0;
+  --grid: rgba(244, 239, 230, 0.22);
+  --grid-strong: rgba(244, 239, 230, 0.55);
+  --red: #e63b2e;
+  --gold: #f2b705; /* yellow; name kept so older rules keep working */
+  --blue: #2457ff;
+  --link: #f4efe6;
+  --link-hover: #f2b705;
+
+  /* Century Gothic first; Questrial is the free look-alike for devices that do not have it. */
+  --font: 'Century Gothic', 'CenturyGothic', 'Apple Gothic', 'AppleGothic', 'Questrial', 'URW Gothic', 'Avant Garde', sans-serif;
+  --display: var(--font);
+  --text: var(--font);
+  --mono: var(--font);
+
+  --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
+  --step-2: clamp(1.5rem, 1.3rem + 1vw, 2.1rem);
+  --step-3: clamp(2rem, 1.6rem + 2vw, 3.2rem);
+  --step-4: clamp(2.6rem, 1.6rem + 4.6vw, 5.6rem);
+
+  --gutter: clamp(1.1rem, 0.4rem + 3.4vw, 5.5rem);
+  --measure: 66ch;
+  --header-h: 4.4rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--sky);
+  scrollbar-color: #3a3a3a var(--sky);
+  -webkit-text-size-adjust: 100%;
+}
+html:not(.stage-on) {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--font);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  overflow-x: clip;
+  /* Century Gothic is thin on black: a hairline stroke makes small text easier to read. */
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--sky);
+}
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--sky);
+}
+::-webkit-scrollbar-thumb {
+  background: #2b2b2b;
+  border-radius: 10px;
+  border: 2px solid var(--sky);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: color 0.2s var(--ease-out);
+}
+a:hover {
+  color: var(--link-hover);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  color: var(--paper-3);
+  font-size: 0.92rem;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 1800px);
+  margin-inline: auto;
+}
+
+/* Inner pages: a section opens with a short bold bar, then the title. */
+.plate {
+  padding-block: clamp(4.5rem, 3rem + 6vw, 8.5rem) clamp(2rem, 1rem + 3vw, 4rem);
+}
+.plate-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1rem 2rem;
+  margin-bottom: clamp(1.8rem, 1rem + 2.5vw, 3.2rem);
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--grid-strong);
+  position: relative;
+}
+.plate-head h2 {
+  font-size: var(--step-3);
+}
+.plate-head .coord {
+  color: var(--paper-3);
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .plate-head {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .plate-head .coord {
+    text-align: left;
+  }
+}
+.lede {
+  color: var(--paper-2);
+  max-width: 58ch;
+  font-size: var(--step-1);
+  line-height: 1.5;
+  grid-column: 1 / -1;
+}
+
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(1.2rem);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out);
+}
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: var(--step-0);
+  color: var(--paper);
+  text-decoration: none;
+  border-bottom: 2px solid var(--paper);
+  transition:
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+.text-action:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.text-action svg {
+  width: 1em;
+  height: 1em;
+  transition: transform 0.3s var(--ease-out);
+}
+.text-action:hover svg {
+  transform: translate(2px, -2px);
+}
+.text-action.solid {
+  background: var(--gold);
+  color: var(--sky);
+  border: 0;
+  padding: 0 1.2rem;
+}
+.text-action.solid:hover {
+  background: var(--paper);
+  color: var(--sky);
+}
+
+/* The stroke is for small text only; big headings are already heavy. */
+h1, h2, h3, .big-mail, .signal-mail, .hero-type, .now-role, .about-lede, .clock, .r-name, .j-title { -webkit-text-stroke: 0; }
+b, strong, th, dt { -webkit-text-stroke: 0.2px currentColor; }

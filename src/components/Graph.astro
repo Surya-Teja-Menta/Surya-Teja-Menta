@@ -1,0 +1,330 @@
+---
+import { domains, nodes, edges } from '../data/graph';
+
+const order = Object.keys(domains) as (keyof typeof domains)[];
+const count = (d: string) => nodes.filter((n) => n.domain === d).length;
+---
+
+<div class="graph" data-graph>
+  <div class="graph-main">
+    <div class="graph-chips" role="group" aria-label="Filter by field">
+      {
+        order.map((d) => (
+          <button type="button" data-domain={d} aria-pressed="false">
+            <svg viewBox="0 0 12 12" aria-hidden="true" data-glyph={d}></svg>
+            {domains[d].label} <span class="n">{count(d)}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="graph-canvas" data-canvas>
+      <svg class="graph-svg" role="group" aria-label="Knowledge graph of technologies. Select a node to see what it connects to." data-svg></svg>
+    </div>
+  </div>
+
+  <aside class="graph-side" aria-live="polite" data-side>
+    <p class="graph-hint">
+      {nodes.length} technologies, {edges.length} links. Drag a shape, or select one to see what it connects to.
+    </p>
+  </aside>
+</div>
+
+<script define:vars={{ domains, nodes, edges }}>
+  // Domain look: colour + shape, so the graph reads without colour.
+  const LOOK = {
+    sap: { c: '#e63b2e', s: 'circle' },
+    genai: { c: '#f2b705', s: 'circle' },
+    ml: { c: '#2457ff', s: 'circle' },
+    vision: { c: '#6f93ff', s: 'circle' },
+    cloud: { c: '#ff8a7d', s: 'circle' },
+    data: { c: '#ffd966', s: 'circle' },
+    lang: { c: '#f4efe6', s: 'ring' },
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (n, a = {}) => {
+    const e = document.createElementNS(NS, n);
+    for (const k in a) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const shape = (kind, r, color) => {
+    if (kind === 'circle') return mk('circle', { r, fill: color });
+    if (kind === 'ring') return mk('circle', { r, fill: '#050505', stroke: color, 'stroke-width': 2.5 });
+    if (kind === 'square') return mk('rect', { x: -r, y: -r, width: r * 2, height: r * 2, fill: color });
+    const h = r * 1.25;
+    return mk('polygon', { points: `0,${-h} ${h * 0.95},${h * 0.7} ${-h * 0.95},${h * 0.7}`, fill: color });
+  };
+
+  document.querySelectorAll('[data-glyph]').forEach((g) => {
+    const l = LOOK[g.dataset.glyph];
+    g.setAttribute('viewBox', '-8 -8 16 16');
+    const s = shape(l.s, 5, l.c);
+    g.appendChild(s);
+  });
+
+  const root = document.querySelector('[data-graph]');
+  const svg = root.querySelector('[data-svg]');
+  const box = root.querySelector('[data-canvas]');
+  const side = root.querySelector('[data-side]');
+  const chips = [...root.querySelectorAll('[data-domain]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const adj = Object.fromEntries(nodes.map((n) => [n.id, new Set()]));
+  edges.forEach(([a, b]) => { adj[a].add(b); adj[b].add(a); });
+
+  let W = 800, H = 560;
+  const sim = nodes.map((n) => ({ ...n, x: 0, y: 0, vx: 0, vy: 0, fx: null, fy: null }));
+  const S = Object.fromEntries(sim.map((n) => [n.id, n]));
+  const dkeys = Object.keys(domains);
+  const anchor = (d) => {
+    const i = dkeys.indexOf(d);
+    const a = (i / dkeys.length) * Math.PI * 2 - Math.PI / 2;
+    return { x: W / 2 + Math.cos(a) * W * 0.34, y: H / 2 + Math.sin(a) * H * 0.33 };
+  };
+  const rad = (n) => (n.weight === 3 ? 11 : n.weight === 2 ? 8.5 : 6.5);
+
+  let alpha = 1;
+  function tick() {
+    const k = Math.sqrt(W * H) / 520;
+    for (let i = 0; i < sim.length; i++) {
+      const a = sim[i];
+      for (let j = i + 1; j < sim.length; j++) {
+        const b = sim[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy + 0.01;
+        const d = Math.sqrt(d2);
+        const f = (4800 * k * k) / d2;
+        dx /= d; dy /= d;
+        a.vx -= dx * f; a.vy -= dy * f;
+        b.vx += dx * f; b.vy += dy * f;
+        const min = (rad(a) + rad(b)) * 2.6 * Math.min(1, k);
+        if (d < min) { const p = (min - d) * 0.5; a.vx -= dx * p; a.vy -= dy * p; b.vx += dx * p; b.vy += dy * p; }
+      }
+    }
+    for (const [x, y] of edges) {
+      const a = S[x], b = S[y];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const rest = 80 * k;
+      const f = (d - rest) * 0.035;
+      a.vx += (dx / d) * f; a.vy += (dy / d) * f;
+      b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
+    }
+    for (const n of sim) {
+      const an = anchor(n.domain);
+      n.vx += (an.x - n.x) * 0.012;
+      n.vy += (an.y - n.y) * 0.012;
+      n.vx += (W / 2 - n.x) * 0.001;
+      n.vy += (H / 2 - n.y) * 0.001;
+      n.vx *= 0.8; n.vy *= 0.8;
+      const sp = Math.hypot(n.vx, n.vy);
+      if (sp > 10) { n.vx = (n.vx / sp) * 10; n.vy = (n.vy / sp) * 10; }
+      if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; }
+      else { n.x += n.vx * alpha; n.y += n.vy * alpha; }
+      const m = Math.min(70, W * 0.16);
+      n.x = Math.max(m, Math.min(W - m, n.x));
+      n.y = Math.max(34, Math.min(H - 40, n.y));
+    }
+  }
+
+  // Build the SVG once.
+  const gEdges = mk('g'), gNodes = mk('g');
+  svg.append(gEdges, gNodes);
+  const edgeEls = edges.map(([a, b]) => {
+    const l = mk('line', { stroke: 'rgba(244,239,230,.3)', 'stroke-width': 1 });
+    l.dataset.a = a; l.dataset.b = b;
+    gEdges.appendChild(l);
+    return l;
+  });
+  const nodeEls = {};
+  sim.forEach((n) => {
+    const look = LOOK[n.domain];
+    const g = mk('g', { tabindex: 0, role: 'button', class: 'node', 'aria-label': `${n.label}, ${domains[n.domain].label}, ${adj[n.id].size} connections` });
+    g.appendChild(shape(look.s, rad(n), look.c));
+    const t = mk('text', { y: rad(n) + 15, 'text-anchor': 'middle', class: 'lbl w' + n.weight });
+    t.textContent = n.label;
+    g.appendChild(t);
+    gNodes.appendChild(g);
+    nodeEls[n.id] = g;
+  });
+
+  function paint() {
+    sim.forEach((n) => nodeEls[n.id].setAttribute('transform', `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`));
+    edgeEls.forEach((l) => {
+      const a = S[l.dataset.a], b = S[l.dataset.b];
+      l.setAttribute('x1', a.x.toFixed(1)); l.setAttribute('y1', a.y.toFixed(1));
+      l.setAttribute('x2', b.x.toFixed(1)); l.setAttribute('y2', b.y.toFixed(1));
+    });
+  }
+
+  function layout(fresh) {
+    const r = box.getBoundingClientRect();
+    W = Math.max(320, r.width); H = Math.max(300, r.height);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    if (fresh) sim.forEach((n) => { const a = anchor(n.domain); n.x = a.x + (Math.random() - 0.5) * 60; n.y = a.y + (Math.random() - 0.5) * 60; });
+    alpha = 1;
+    for (let i = 0; i < 420; i++) { alpha = Math.max(0.05, alpha * 0.985); tick(); }
+    paint();
+  }
+
+  // Selection and filtering.
+  let selected = null, domain = null;
+  function applyFocus() {
+    const near = selected ? new Set([selected, ...adj[selected]]) : null;
+    sim.forEach((n) => {
+      let on = true;
+      if (near) on = near.has(n.id);
+      else if (domain) on = n.domain === domain;
+      const el = nodeEls[n.id];
+      el.classList.toggle('dim', !on);
+      el.classList.toggle('sel', n.id === selected);
+      el.classList.toggle('show', on && (near || domain));
+    });
+    edgeEls.forEach((l) => {
+      const a = l.dataset.a, b = l.dataset.b;
+      let on = false, dim = false;
+      if (selected) { on = a === selected || b === selected; dim = !on; }
+      else if (domain) { on = byId[a].domain === domain && byId[b].domain === domain; dim = !on; }
+      l.setAttribute('stroke', on ? '#f4efe6' : 'rgba(244,239,230,.3)');
+      l.setAttribute('stroke-width', on ? 2 : 1);
+      l.style.opacity = dim ? 0.08 : 1;
+    });
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.domain === domain)));
+    side.replaceChildren();
+    if (selected) {
+      const n = byId[selected];
+      const h = document.createElement('h3'); h.textContent = n.label;
+      const d = document.createElement('p'); d.className = 'graph-dom'; d.textContent = domains[n.domain].label;
+      side.append(h, d);
+      if (n.note) { const p = document.createElement('p'); p.className = 'graph-note'; p.textContent = n.note; side.append(p); }
+      const lab = document.createElement('p'); lab.className = 'graph-lab'; lab.textContent = `Connects to ${adj[n.id].size}`;
+      const ul = document.createElement('ul'); ul.className = 'graph-links';
+      [...adj[n.id]].sort((x, y) => byId[y].weight - byId[x].weight).forEach((id) => {
+        const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.textContent = byId[id].label;
+        b.addEventListener('click', () => { selected = id; applyFocus(); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'graph-clear'; clear.textContent = 'Clear selection';
+      clear.addEventListener('click', () => { selected = null; applyFocus(); });
+      side.append(lab, ul, clear);
+    } else if (domain) {
+      const h = document.createElement('h3'); h.textContent = domains[domain].label;
+      const p = document.createElement('p'); p.className = 'graph-note'; p.textContent = domains[domain].blurb;
+      side.append(h, p);
+    } else {
+      const p = document.createElement('p'); p.className = 'graph-hint';
+      p.textContent = `${nodes.length} technologies, ${edges.length} links. Drag a shape, or select one to see what it connects to.`;
+      side.append(p);
+    }
+  }
+
+  chips.forEach((c) => c.addEventListener('click', () => {
+    domain = domain === c.dataset.domain ? null : c.dataset.domain;
+    selected = null;
+    applyFocus();
+  }));
+
+  // Drag and select.
+  let drag = null, moved = false;
+  const toSvg = (e) => {
+    const r = svg.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  svg.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.node');
+    if (!g) return;
+    const id = Object.keys(nodeEls).find((k) => nodeEls[k] === g);
+    drag = id; moved = false;
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    moved = true;
+    const p = toSvg(e);
+    S[drag].fx = p.x; S[drag].fy = p.y;
+    alpha = 0.5;
+    run();
+  });
+  const end = (e) => {
+    if (!drag) return;
+    const id = drag; drag = null;
+    S[id].fx = S[id].fy = null;
+    if (!moved) { selected = selected === id ? null : id; domain = null; applyFocus(); }
+  };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  svg.addEventListener('keydown', (e) => {
+    const g = e.target.closest?.('.node');
+    if (g && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      const id = Object.keys(nodeEls).find((k) => nodeEls[k] === g);
+      selected = selected === id ? null : id; domain = null; applyFocus();
+    }
+  });
+
+  let raf = 0;
+  function run() {
+    if (raf || reduce) { if (reduce) { tick(); paint(); } return; }
+    const loop = () => {
+      alpha = Math.max(0.02, alpha * 0.97);
+      tick(); paint();
+      if (drag || alpha > 0.03) raf = requestAnimationFrame(loop); else raf = 0;
+    };
+    raf = requestAnimationFrame(loop);
+  }
+
+  layout(true);
+  applyFocus();
+  let rt;
+  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { layout(false); }, 120); }).observe(box);
+</script>
+
+<style is:global>
+  [data-graph] {
+    display: grid;
+    gap: 1.2rem 2rem;
+    height: 100%;
+    min-height: 0;
+  }
+  @media (min-width: 900px) {
+    [data-graph] { grid-template-columns: minmax(0, 1fr) 17rem; }
+  }
+  .graph-main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.8rem; min-height: 0; }
+  .graph-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .graph-chips button {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0.3rem 0.9rem;
+    border: 1px solid var(--grid-strong); border-radius: 999px; background: transparent; color: var(--paper-2);
+    font: inherit; font-size: 0.82rem; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .graph-chips button svg { width: 0.8rem; height: 0.8rem; overflow: visible; }
+  .graph-chips button .n { color: var(--paper-3); font-size: 0.75rem; }
+  .graph-chips button:hover { color: var(--paper); border-color: var(--paper-2); }
+  .graph-chips button[aria-pressed='true'] { background: var(--paper); border-color: var(--paper); color: var(--sky); font-weight: 700; }
+  .graph-chips button[aria-pressed='true'] .n { color: var(--sky); }
+  .graph-canvas { position: relative; min-height: 22rem; border: 1px solid var(--grid); }
+  .graph-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+  .graph-svg .node { cursor: grab; touch-action: none; transition: opacity 0.25s; }
+  .graph-svg .node:active { cursor: grabbing; }
+  .graph-svg .node:focus-visible { outline: none; }
+  .graph-svg .node:focus-visible > :first-child { stroke: var(--gold); stroke-width: 3; }
+  .graph-svg .lbl { fill: var(--paper); stroke: var(--paper); stroke-width: 0.45px; font-size: 12px; font-family: var(--font); pointer-events: none; }
+  .graph-svg .lbl.w3 { font-size: 13px; font-weight: 700; stroke-width: 0.6px; }
+  .graph-svg .lbl.w1 { fill: var(--paper-2); stroke: var(--paper-2); font-size: 11.5px; }
+  .graph-svg .node.dim { opacity: 0.14; }
+  .graph-svg .node.sel > :first-child { stroke: var(--paper); stroke-width: 3; }
+  .graph-svg .node.show .lbl { fill: var(--paper); }
+  .graph-side { align-self: start; display: grid; gap: 0.7rem; min-width: 0; }
+  .graph-side h3 { font-size: var(--step-2); }
+  .graph-hint, .graph-note { color: var(--paper-2); font-size: 0.95rem; }
+  .graph-dom { color: var(--gold); font-weight: 700; font-size: 0.85rem; }
+  .graph-lab { color: var(--paper-3); font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 0.4rem; }
+  .graph-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .graph-links button, .graph-clear {
+    min-height: 36px; padding: 0.2rem 0.7rem; border: 1px solid var(--grid-strong); background: transparent; color: var(--paper);
+    font: inherit; font-size: 0.85rem; cursor: pointer; transition: background-color 0.2s, color 0.2s;
+  }
+  .graph-links button:hover { background: var(--gold); color: var(--sky); border-color: var(--gold); }
+  .graph-clear { justify-self: start; color: var(--paper-2); border-color: transparent; text-decoration: underline; text-underline-offset: 0.25em; padding-left: 0; }
+  .graph-clear:hover { color: var(--gold); }
+  @media (max-width: 899px) { .graph-canvas { min-height: 38rem; } }
+</style>

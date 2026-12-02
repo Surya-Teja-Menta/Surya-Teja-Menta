@@ -1,0 +1,142 @@
+---
+import Base from '../layouts/Base.astro';
+import data from '../data/youtube.json';
+
+const PAGE = 9;
+const long = data.videos.filter((v) => !v.short);
+const shorts = data.videos.filter((v) => v.short);
+const fmt = (iso: string) =>
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const clean = (t: string) => t.replace(/\s*#shorts\s*/gi, ' ').trim();
+const groups = [
+  { key: 'long', label: 'Videos', items: long },
+  { key: 'short', label: 'Shorts', items: shorts },
+].filter((g) => g.items.length);
+---
+
+<Base
+  title="YouTube · Adyora · Surya Teja Menta"
+  description="All videos and shorts from the Adyora YouTube channel: lessons on AI, machine learning and system design."
+  current="youtube"
+>
+  <section class="wrap head" aria-labelledby="yt-title">
+    <h1 id="yt-title">YouTube</h1>
+    <p class="lede">Adyora: lessons on AI, machine learning and system design, in plain words. This list updates every day.</p>
+    <div class="head-row">
+      <a class="text-action solid" href={data.channel} target="_blank" rel="noopener">
+        Subscribe on YouTube
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" /></svg>
+      </a>
+      <div class="tabs" role="group" aria-label="Show">
+        <button type="button" aria-pressed="true" data-tab="all">All <span>{data.videos.length}</span></button>
+        {groups.map((g) => <button type="button" aria-pressed="false" data-tab={g.key}>{g.label} <span>{g.items.length}</span></button>)}
+      </div>
+    </div>
+  </section>
+
+  {
+    groups.map((g) => (
+      <section class={`wrap yt-section ${g.key}`} data-group={g.key} aria-label={g.label}>
+        <h2 class="yt-h">{g.label} <span class="note">{g.items.length}</span></h2>
+        <ol class="yt-grid" data-grid>
+          {g.items.map((v, i) => (
+            <li class:list={['yt-item', { more: i >= PAGE }]}>
+              <button type="button" class="yt-play" data-yt={v.id} aria-label={`Play: ${clean(v.title)}`}>
+                <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
+                <span class="yt-btn" aria-hidden="true">Play</span>
+              </button>
+              <p class="yt-title">{clean(v.title)}</p>
+              <p class="yt-date note">{fmt(v.published)}</p>
+            </li>
+          ))}
+        </ol>
+        {g.items.length > PAGE && (
+          <p class="more-row">
+            <button type="button" class="load-more" data-more>
+              Load more (<span data-left>{g.items.length - PAGE}</span> left)
+            </button>
+          </p>
+        )}
+      </section>
+    ))
+  }
+  <div class="wrap pad-b"></div>
+</Base>
+
+<script>
+  const PAGE = 9;
+  // Load more, per group.
+  document.querySelectorAll<HTMLElement>('[data-group]').forEach((sec) => {
+    const btn = sec.querySelector<HTMLButtonElement>('[data-more]');
+    if (!btn) return;
+    const left = btn.querySelector('[data-left]')!;
+    btn.addEventListener('click', () => {
+      const hidden = [...sec.querySelectorAll<HTMLElement>('.yt-item.more')];
+      hidden.slice(0, PAGE).forEach((el, k) => {
+        el.classList.remove('more');
+        el.style.setProperty('--d', `${k * 50}ms`);
+        el.classList.add('pop');
+      });
+      const rest = hidden.length - PAGE;
+      left.textContent = String(Math.max(rest, 0));
+      if (rest <= 0) btn.parentElement!.remove();
+    });
+  });
+
+  // Tabs: all / videos / shorts.
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-tab]');
+  tabs.forEach((t) =>
+    t.addEventListener('click', () => {
+      tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
+      document.querySelectorAll<HTMLElement>('[data-group]').forEach((sec) => {
+        sec.hidden = t.dataset.tab !== 'all' && sec.dataset.group !== t.dataset.tab;
+      });
+    })
+  );
+
+  // Nothing from YouTube loads until you press play.
+  document.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-yt]');
+    if (!b) return;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0&playsinline=1`;
+    f.title = b.getAttribute('aria-label')?.replace('Play: ', '') ?? 'Video';
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.className = 'yt-frame';
+    b.replaceWith(f);
+  });
+</script>
+
+<style>
+  .head { padding-top: clamp(6.5rem, 5rem + 5vw, 10rem); display: grid; gap: 1.2rem; }
+  .head h1 { font-size: var(--step-4); }
+  .lede { color: var(--paper-2); font-size: var(--step-1); max-width: 52ch; }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 0.6rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .tabs button { min-height: 44px; padding: 0.3rem 1rem; border: 1px solid var(--grid-strong); border-radius: 999px; background: transparent; color: var(--paper-2); font: inherit; font-size: 0.92rem; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+  .tabs button span { color: var(--paper-3); font-size: 0.78rem; margin-left: 0.3rem; }
+  .tabs button:hover { color: var(--paper); border-color: var(--paper-2); }
+  .tabs button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--sky); font-weight: 700; }
+  .tabs button[aria-pressed='true'] span { color: var(--sky); }
+
+  .yt-section { padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem); }
+  .yt-h { font-size: var(--step-3); display: flex; align-items: baseline; gap: 0.8rem; margin-bottom: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--grid-strong); }
+  .yt-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem 1.2rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .short .yt-grid { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  .yt-item { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+  :global(.js) .yt-item.more { display: none; }
+  .yt-item.pop { animation: pop 0.6s var(--ease-out) var(--d, 0ms) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(1.2rem); } }
+  .yt-play, :global(.yt-frame) { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; background: #111; cursor: pointer; overflow: hidden; }
+  .short .yt-play, .short :global(.yt-frame) { aspect-ratio: 9 / 16; }
+  .yt-play img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease-out), opacity 0.3s; opacity: 0.92; }
+  .yt-play:hover img { transform: scale(1.04); opacity: 1; }
+  .yt-btn { position: absolute; left: 0.6rem; bottom: 0.6rem; background: var(--gold); color: var(--sky); font-weight: 700; font-size: 0.8rem; padding: 0.35rem 0.8rem; }
+  .yt-title { font-weight: 700; font-size: 0.95rem; line-height: 1.25; }
+  .yt-date { font-size: 0.8rem; }
+  .more-row { margin: 2rem 0 0; text-align: center; }
+  .load-more { min-height: 48px; padding: 0.5rem 2rem; border: 2px solid var(--paper); background: transparent; color: var(--paper); font: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .load-more:hover { background: var(--paper); color: var(--sky); }
+  .pad-b { padding-bottom: clamp(3rem, 2rem + 4vw, 6rem); }
+</style>

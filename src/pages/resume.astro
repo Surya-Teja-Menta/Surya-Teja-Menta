@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Resume · Surya Teja Menta" description="Resume of Surya Teja Menta, AI Engineer: two pages, PDF." current="resume">
+  <section class="wrap head" aria-labelledby="r-title">
+    <h1 id="r-title">Resume</h1>
+    <div class="actions">
+      <a class="text-action solid" href="/resume.pdf" download="Surya-Teja-Menta-Resume.pdf">Download PDF</a>
+      <a class="text-action" href="/resume.pdf" target="_blank" rel="noopener">Open in a new tab</a>
+    </div>
+  </section>
+  <section class="wrap viewer">
+    <object data="/resume.pdf" type="application/pdf" aria-label="Resume PDF">
+      <p>Your browser can't show the PDF here. <a href="/resume.pdf" download>Download the resume</a> instead.</p>
+    </object>
+  </section>
+</Base>
+
+<style>
+  .head { padding-top: clamp(6.5rem, 5rem + 5vw, 9rem); display: grid; gap: 1.2rem; }
+  .head h1 { font-size: var(--step-4); }
+  .actions { display: flex; flex-wrap: wrap; gap: 1.6rem; align-items: center; }
+  .viewer { padding-block: 1.5rem clamp(3rem, 2rem + 4vw, 6rem); }
+  object { width: 100%; height: min(86vh, 1100px); min-height: 32rem; border: 1px solid var(--grid-strong); background: #fff; }
+  object p { padding: 1.5rem; color: var(--sky); }
+</style>

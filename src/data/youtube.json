@@ -1,0 +1,96 @@
+{
+  "channel": "https://www.youtube.com/@AdyoraAI",
+  "videos": [
+    {
+      "id": "Ihy8Csx2x9g",
+      "title": "What is the error‑checking tool called that shows real vs. fake cats? #Shorts",
+      "published": "2026-12-01T22:38:34+00:00",
+      "short": true
+    },
+    {
+      "id": "hzVzy673iYg",
+      "title": "Why do computers need labeled pictures to learn? #Shorts",
+      "published": "2026-12-01T19:38:41+00:00",
+      "short": true
+    },
+    {
+      "id": "U52Z1eWAu6U",
+      "title": "Supervised Learning: Teach a Machine to See Cats Without Losing Your Mind #Shorts",
+      "published": "2026-12-01T16:38:13+00:00",
+      "short": true
+    },
+    {
+      "id": "weZ5CMfnsqk",
+      "title": "Supervised Learning: Teach a Machine to See Cats Without Losing Your Mind",
+      "published": "2026-12-01T15:39:21+00:00",
+      "short": false
+    },
+    {
+      "id": "7H8FM7GqGL4",
+      "title": "Why is gRPC faster than REST? #Shorts",
+      "published": "2026-11-29T18:06:03+00:00",
+      "short": true
+    },
+    {
+      "id": "KI69IBiNHoQ",
+      "title": "What if your coffee order never gets to the barista? #Shorts",
+      "published": "2026-11-29T15:05:51+00:00",
+      "short": true
+    },
+    {
+      "id": "yj8vYofYn-g",
+      "title": "API design styles explained – why the wrong choice breaks your coffee app #Shorts",
+      "published": "2026-11-29T12:06:17+00:00",
+      "short": true
+    },
+    {
+      "id": "JquH-7ZcKq8",
+      "title": "API design styles explained – why the wrong choice breaks your coffee app",
+      "published": "2026-11-29T12:05:45+00:00",
+      "short": false
+    },
+    {
+      "id": "RTdSiKqnMkk",
+      "title": "Why does combining groups flip the trend? #Shorts",
+      "published": "2026-11-29T01:19:18+00:00",
+      "short": true
+    },
+    {
+      "id": "7B6WE3Lv9c0",
+      "title": "Does your battery die faster in the heat? #Shorts",
+      "published": "2026-11-28T22:19:40+00:00",
+      "short": true
+    },
+    {
+      "id": "D3pqbx85V_w",
+      "title": "Correlation, Causation, Simpson's Paradox: Why Your Phone Battery Test Lies #Shorts",
+      "published": "2026-11-28T19:19:49+00:00",
+      "short": true
+    },
+    {
+      "id": "UoaC5Pmmq9w",
+      "title": "Correlation, Causation, Simpson's Paradox: Why Your Phone Battery Test Lies",
+      "published": "2026-11-28T18:20:24+00:00",
+      "short": false
+    },
+    {
+      "id": "RAovn5V7OwU",
+      "title": "What is early stopping and why use validation data? #Shorts",
+      "published": "2026-11-27T10:10:14+00:00",
+      "short": true
+    },
+    {
+      "id": "NLsH2J8cnzQ",
+      "title": "Why split data into training, validation, and test? #Shorts",
+      "published": "2026-11-27T07:10:01+00:00",
+      "short": true
+    },
+    {
+      "id": "GrkG7aoOqqI",
+      "title": "Training Validation Test Data: Why Splitting Matters #Shorts",
+      "published": "2026-11-27T04:10:13+00:00",
+      "short": true
+    }
+  ],
+  "updated": "2026-12-02T14:52:45.664Z"
+}

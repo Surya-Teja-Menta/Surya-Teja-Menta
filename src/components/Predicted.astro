@@ -1,0 +1,75 @@
+---
+import { adyora } from '../data/site';
+---
+
+<ul class="pred">
+  {
+    adyora.map((a, i) => (
+      <li class={`p${i}`}>
+        <div class="pred-text">
+          <h3>{a.name}</h3>
+          <p class="pred-kind">
+            {a.kind} · <span class="status">{a.status}</span>
+          </p>
+          <p class="pred-desc">{a.text}</p>
+          {a.href ? (
+            <a class="text-action solid" href={a.href} target="_blank" rel="noopener">
+              Visit the channel
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M5 11 11 5M6 5h5v5" />
+              </svg>
+            </a>
+          ) : (
+            <p class="pred-when note">Google Play link appears here at launch</p>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .pred {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(2rem, 1.5rem + 2vw, 3.5rem) clamp(2rem, 1rem + 3vw, 4rem);
+  }
+  @media (min-width: 860px) {
+    .pred {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .pred li {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.2rem, 0.8rem + 1.5vw, 2rem);
+    align-items: start;
+  }
+  .pred-text {
+    display: grid;
+    gap: 0.7rem;
+    justify-items: start;
+  }
+  .pred-text h3 {
+    font-size: var(--step-2);
+  }
+  .pred-kind {
+    font-size: var(--step--1);
+    color: var(--paper-3);
+    letter-spacing: 0.04em;
+  }
+  .status {
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .pred-desc {
+    color: var(--paper-2);
+    max-width: 52ch;
+  }
+  .pred-when {
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--grid-strong);
+  }
+</style>

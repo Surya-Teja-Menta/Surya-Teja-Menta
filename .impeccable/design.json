@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T12:59:43.052Z",
+  "title": "Design System: Surya Teja Menta",
+  "extensions": {
+    "colorMeta": {
+      "sky": {
+        "role": "neutral",
+        "displayName": "Black Ground",
+        "canonical": "#050505"
+      },
+      "bone-paper": {
+        "role": "neutral",
+        "displayName": "Bone Paper",
+        "canonical": "#f4efe6"
+      },
+      "signal-red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "#e63b2e"
+      },
+      "signal-yellow": {
+        "role": "secondary",
+        "displayName": "Signal Yellow",
+        "canonical": "#f2b705"
+      },
+      "signal-blue": {
+        "role": "tertiary",
+        "displayName": "Signal Blue",
+        "canonical": "#2457ff"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Century Gothic Bold",
+        "purpose": "Names and titles."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "camera-travel",
+        "value": "smoothstep over the middle 68% of each scroll step",
+        "purpose": "Moves the plane between panels with dwell."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hover and reveal."
+      },
+      {
+        "name": "count-up",
+        "value": "1600ms",
+        "purpose": "Clock eases from zero once."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stage",
+        "value": "min-width 900px and min-height 560px, no reduced motion"
+      },
+      {
+        "name": "phone-header",
+        "value": "400px"
+      }
+    ],
+    "narrative": {
+      "northStar": "Composition on Black",
+      "rules": [
+        "Black ground and Century Gothic are pinned.",
+        "Flat colour; circle, square, triangle only.",
+        "Non-linear camera travel on wide screens, plain stack elsewhere.",
+        "No stars or constellations."
+      ]
+    }
+  }
+}

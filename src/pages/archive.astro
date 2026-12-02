@@ -1,0 +1,113 @@
+---
+import Base from '../layouts/Base.astro';
+import Catalogue from '../components/Catalogue.astro';
+import { projects, groups } from '../data/site';
+
+const sorted = [...projects].sort((a, b) => b.year - a.year);
+const present = Object.entries(groups).filter(([k]) => projects.some((p) => p.group === k));
+---
+
+<Base
+  title="Work · Surya Teja Menta"
+  description="Catalogue of Surya Teja Menta's open-source work: generative AI and RAG, computer vision, reinforcement learning, language and speech, health ML."
+  current="projects"
+>
+  <section class="wrap head" aria-labelledby="work-title">
+    <h1 id="work-title">Projects</h1>
+    <p class="lede">Open-source projects, newest first. Each one opens on GitHub.</p>
+
+    <div class="filters" role="group" aria-label="Filter by field">
+      <button type="button" aria-pressed="true" data-filter="all">
+        All <span class="mono">{projects.length}</span>
+      </button>
+      {
+        present.map(([k, label]) => (
+          <button type="button" aria-pressed="false" data-filter={k}>
+            {label} <span class="mono">{projects.filter((p) => p.group === k).length}</span>
+          </button>
+        ))
+      }
+    </div>
+    <p class="sr-only" aria-live="polite" data-count></p>
+  </section>
+
+  <section class="wrap list">
+    <Catalogue items={sorted} detailed />
+  </section>
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const rows = document.querySelectorAll<HTMLElement>('[data-catalogue] li');
+  const live = document.querySelector<HTMLElement>('[data-count]')!;
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const f = b.dataset.filter!;
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      let shown = 0;
+      rows.forEach((r) => {
+        const on = f === 'all' || r.dataset.group === f;
+        r.hidden = !on;
+        if (on) shown++;
+      });
+      live.textContent = `${shown} project${shown === 1 ? '' : 's'} shown`;
+    })
+  );
+</script>
+
+<style>
+  .head {
+    padding-top: clamp(6.5rem, 5rem + 5vw, 10rem);
+    display: grid;
+    gap: 1.2rem;
+  }
+  .head h1 {
+    font-size: var(--step-4);
+  }
+  .lede {
+    color: var(--paper-2);
+    font-size: var(--step-1);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+  }
+  .filters button {
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--grid-strong);
+    background: transparent;
+    color: var(--paper-2);
+    font: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      color 0.2s,
+      background-color 0.2s;
+  }
+  .filters button .mono {
+    font-size: 0.75rem;
+    color: var(--paper-3);
+    margin-left: 0.3rem;
+  }
+  .filters button:hover {
+    color: var(--paper);
+    border-color: var(--paper-2);
+  }
+  .filters button[aria-pressed='true'] {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--sky);
+    font-weight: 600;
+  }
+  .filters button[aria-pressed='true'] .mono {
+    color: var(--sky);
+  }
+  .list {
+    padding-block: clamp(2.5rem, 2rem + 2vw, 4rem) clamp(4rem, 3rem + 4vw, 7rem);
+  }
+</style>
