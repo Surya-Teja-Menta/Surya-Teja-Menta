@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "mh8ivCeGomQ",
+      "title": "How does self‑attention decide which words matter? #Shorts",
+      "published": "2026-12-03T00:22:40+00:00",
+      "short": true
+    },
+    {
+      "id": "nbbB1X7ir1M",
+      "title": "Why are Transformers faster than older models? #Shorts",
+      "published": "2026-12-02T21:22:27+00:00",
+      "short": true
+    },
+    {
+      "id": "hZ0b5O8HsJU",
+      "title": "Attention Is All You Need – Why Transformers Replaced RNNs #Shorts",
+      "published": "2026-12-02T18:22:16+00:00",
+      "short": true
+    },
+    {
+      "id": "nIDAjwyNWqU",
+      "title": "Attention Is All You Need – Why Transformers Replaced RNNs",
+      "published": "2026-12-02T17:23:00+00:00",
+      "short": false
+    },
+    {
       "id": "Ihy8Csx2x9g",
       "title": "What is the error‑checking tool called that shows real vs. fake cats? #Shorts",
       "published": "2026-12-01T22:38:34+00:00",
@@ -92,5 +116,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-02T14:52:45.664Z"
+  "updated": "2026-12-03T06:34:56.278Z"
 }
