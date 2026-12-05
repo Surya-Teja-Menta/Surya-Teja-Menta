@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "zEJKu4dp0_c",
+      "title": "How does the law of large numbers affect averages? #Shorts",
+      "published": "2026-12-04T17:23:31+00:00",
+      "short": true
+    },
+    {
+      "id": "vXDzoYsjrJM",
+      "title": "What is the chance of a coin landing heads? #Shorts",
+      "published": "2026-12-04T14:23:44+00:00",
+      "short": true
+    },
+    {
+      "id": "TQ_YJ0M2TX8",
+      "title": "Probability basics and Fundamentals: How random events govern our daily lives #Shorts",
+      "published": "2026-12-04T11:23:22+00:00",
+      "short": true
+    },
+    {
+      "id": "-hN2PfEu6v0",
+      "title": "Probability basics and Fundamentals: How random events govern our daily lives",
+      "published": "2026-12-04T10:24:06+00:00",
+      "short": false
+    },
+    {
       "id": "mh8ivCeGomQ",
       "title": "How does self‑attention decide which words matter? #Shorts",
       "published": "2026-12-03T00:22:40+00:00",
@@ -116,5 +140,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-03T06:34:56.278Z"
+  "updated": "2026-12-05T10:58:39.812Z"
 }
