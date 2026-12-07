@@ -2,6 +2,36 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "06hQT67SbA8",
+      "title": "Permutations and Combinations: Why counting things is harder than you think",
+      "published": "2026-12-07T11:04:44+00:00",
+      "short": false
+    },
+    {
+      "id": "GzTzvj46rHE",
+      "title": "Why is Bayesian optimization better than grid search? #Shorts",
+      "published": "2026-12-06T19:04:54+00:00",
+      "short": false
+    },
+    {
+      "id": "bWvHzNfmFSY",
+      "title": "Why are hyperparameters set before training starts? #Shorts",
+      "published": "2026-12-06T16:05:17+00:00",
+      "short": false
+    },
+    {
+      "id": "OZMFit_fhDs",
+      "title": "Machine Learning Parameters and Hyperparameters: The Detective Mystery of Tuning Models #Shorts",
+      "published": "2026-12-06T13:04:53+00:00",
+      "short": false
+    },
+    {
+      "id": "UHN5AOhlvdM",
+      "title": "Machine Learning Parameters and Hyperparameters: The Detective Mystery of Tuning Models",
+      "published": "2026-12-06T12:05:27+00:00",
+      "short": false
+    },
+    {
       "id": "zEJKu4dp0_c",
       "title": "How does the law of large numbers affect averages? #Shorts",
       "published": "2026-12-04T17:23:31+00:00",
@@ -140,5 +170,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-05T10:58:39.812Z"
+  "updated": "2026-12-07T11:51:59.600Z"
 }
