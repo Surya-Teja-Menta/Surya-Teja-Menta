@@ -2,6 +2,18 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "TslmYy_eVJI",
+      "title": "How can we stop a model from overfitting? #Shorts",
+      "published": "2026-12-09T19:32:53+00:00",
+      "short": true
+    },
+    {
+      "id": "Ly6oKucRI8c",
+      "title": "Why does a model fail predicting tomorrow's rain? #Shorts",
+      "published": "2026-12-09T16:32:53+00:00",
+      "short": true
+    },
+    {
       "id": "Ln0_V-4msM0",
       "title": "Machine Learning Overfitting: The hidden trap of memorizing data instead of learning #Shorts",
       "published": "2026-12-09T13:32:39+00:00",
@@ -224,5 +236,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-09T15:12:13.174Z"
+  "updated": "2026-12-10T17:02:53.130Z"
 }
