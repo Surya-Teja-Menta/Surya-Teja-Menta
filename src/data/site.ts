@@ -276,6 +276,8 @@ export const writing = [
 ];
 
 export const certifications = [
+  { name: 'SAP Certified - Solution Architect - SAP Business AI Platform', by: 'SAP' },
+  { name: 'SAP Certified - SAP Generative AI Developer', by: 'SAP' },
   { name: 'IBM Data Science Professional Certificate', by: 'Coursera', href: '/ibm.pdf' },
   { name: 'Advanced Deep Learning', by: 'iNeuron.ai' },
   { name: 'Full Stack Web Development', by: 'Udemy' },
