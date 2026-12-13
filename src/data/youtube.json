@@ -2,6 +2,18 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "Sqpr8-nWQmQ",
+      "title": "Real-Time Data Communication: How WebSockets, SSE, and Polling Power the Instant Web #Shorts",
+      "published": "2026-12-13T15:28:57+00:00",
+      "short": true
+    },
+    {
+      "id": "8aNh91zr4FM",
+      "title": "Real-Time Data Communication: How WebSockets, SSE, and Polling Power the Instant Web",
+      "published": "2026-12-13T14:29:21+00:00",
+      "short": false
+    },
+    {
       "id": "-qt4-VdP3x8",
       "title": "Why are there so many false alarms? #Shorts",
       "published": "2026-12-12T01:03:27+00:00",
@@ -260,5 +272,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-12T17:06:58.240Z"
+  "updated": "2026-12-13T16:21:27.112Z"
 }
