@@ -1,7 +1,11 @@
 ---
-// A live system-architecture field drawn in WebGL behind the panels (wide screens only).
-// Nine bright service nodes (one per panel) sit on a 3D path; hundreds of dim dependency nodes hang off them;
-// request packets travel the links. The page scroll steers the camera from service to service.
+// A live Gen AI system drawn in WebGL behind the panels (wide screens only).
+// - Nine service nodes (one per panel) on a 3D path, ~340 dependency nodes, request packets on the links.
+// - Scroll steers the camera; scroll speed warps it.
+// - Each section runs its own behaviour (event bursts, serving pulses, embedding clusters, on-device contraction,
+//   requests converging on the API endpoint).
+// - Hovering a keyword anywhere on the page (RAG, SAP, PyTorch, YOLO...) "retrieves" the matching nodes.
+// - The cursor draws attention lines to the nodes near it.
 ---
 
 <canvas class="arch" data-arch aria-hidden="true"></canvas>
@@ -13,47 +17,42 @@
   const gl = canvas?.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
 
   if (canvas && gl) {
-    // ---------- scene ----------
+    type V3 = number[];
     const N = 9;
     const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-    const major = Array.from({ length: N }, (_, i) => [i * 6 - 24, Math.sin(i * 0.85) * 4, Math.cos(i * 0.7) * 5]);
-    const minor: number[][] = [];
-    const lines: number[] = []; // x,y,z,r,g,b,a per vertex
-    const edges: [number[], number[], number][] = []; // a, b, kind (0 = backbone, 1 = branch)
-    const GOLD = [0.95, 0.72, 0.02], BLUE = [0.14, 0.34, 1.0], RED = [0.9, 0.23, 0.18], PAPER = [0.96, 0.94, 0.9];
-    const line = (a: number[], b: number[], c: number[], al: number) => lines.push(...a, ...c, al, ...b, ...c, al);
+    const RED = [0.9, 0.23, 0.18], GOLD = [0.95, 0.72, 0.02], BLUE = [0.14, 0.34, 1.0], LBLUE = [0.45, 0.62, 1.0];
+    const SALMON = [1.0, 0.5, 0.45], PAPER = [0.96, 0.94, 0.9];
+    const CAT = [RED, GOLD, BLUE, LBLUE, SALMON]; // SAP, GenAI, ML, Vision, Cloud
+    const CLUSTER: V3[] = [[-6, 3, -2], [0, 4.5, -3], [6, 2, -2], [-4, -3.5, -1], [4, -3.5, -1]];
 
-    for (let i = 0; i < 340; i++) {
-      const home = Math.floor(rnd() * N);
-      const m = major[home];
+    // ---------- scene ----------
+    const major: V3[] = Array.from({ length: N }, (_, i) => [i * 6 - 24, Math.sin(i * 0.85) * 4, Math.cos(i * 0.7) * 5]);
+    const minor = Array.from({ length: 340 }, () => {
+      const home = Math.floor(rnd() * N), m = major[home];
       const r = 2 + rnd() * 7, th = rnd() * Math.PI * 2, ph = (rnd() - 0.5) * Math.PI;
-      const p = [m[0] + Math.cos(th) * Math.cos(ph) * r * 1.4, m[1] + Math.sin(ph) * r * 0.9, m[2] + Math.sin(th) * Math.cos(ph) * r - 2];
-      minor.push(p);
-      if (i % 3 === 0) { line(m, p, BLUE, 0.3); edges.push([m, p, 1]); }
-    }
-    // sparse mesh between neighbouring dependencies
+      const b = [m[0] + Math.cos(th) * Math.cos(ph) * r * 1.4, m[1] + Math.sin(ph) * r * 0.9, m[2] + Math.sin(th) * Math.cos(ph) * r - 2];
+      return { b, p: [...b], home, cat: Math.floor(rnd() * 5), j: [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], size: 4 + rnd() * 6, a: 0.5 + rnd() * 0.4, glow: 0 };
+    });
+    const branch = minor.map((_, i) => i).filter((i) => i % 3 === 0);
+    const mesh: [number, number][] = [];
     for (let i = 0; i < minor.length; i += 2) {
       let best = -1, bd = 1e9;
       for (let j = 0; j < minor.length; j++) {
         if (j === i) continue;
-        const d = (minor[i][0] - minor[j][0]) ** 2 + (minor[i][1] - minor[j][1]) ** 2 + (minor[i][2] - minor[j][2]) ** 2;
+        const a = minor[i].b, c = minor[j].b;
+        const d = (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2;
         if (d < bd) { bd = d; best = j; }
       }
-      if (bd < 9) line(minor[i], minor[best], PAPER, 0.14);
+      if (bd < 9) mesh.push([i, best]);
     }
-    // backbone + cross links between services
-    for (let i = 0; i < N - 1; i++) { line(major[i], major[i + 1], GOLD, 0.9); edges.push([major[i], major[i + 1], 0]); }
-    for (const [a, b] of [[0, 2], [1, 4], [2, 5], [3, 6], [4, 7], [5, 8], [1, 3], [6, 8]]) {
-      line(major[a], major[b], BLUE, 0.55); edges.push([major[a], major[b], 0]);
-    }
-
-    const points: number[] = []; // x,y,z,r,g,b,a,size
-    for (const p of minor) points.push(...p, ...(rnd() < 0.08 ? RED : PAPER), 0.5 + rnd() * 0.4, 4 + rnd() * 6);
-
+    const backbone: [number, number][] = [];
+    for (let i = 0; i < N - 1; i++) backbone.push([i, i + 1]);
+    const cross: [number, number][] = [[0, 2], [1, 4], [2, 5], [3, 6], [4, 7], [5, 8], [1, 3], [6, 8]];
+    // packets ride either a service link (a, b are majors) or a branch (major -> minor)
     const packets = Array.from({ length: 90 }, (_, i) => {
-      const backbone = edges.filter((e) => e[2] === 0);
-      const e = i < 50 ? backbone[i % backbone.length] : edges[Math.floor(rnd() * edges.length)];
-      return { e, t: rnd(), v: 0.12 + rnd() * 0.25, dir: rnd() < 0.5 ? 1 : -1, c: i % 5 === 0 ? BLUE : GOLD };
+      const svc = i < 55;
+      const link = svc ? [...backbone, ...cross][i % 16] : [minor[branch[i % branch.length]].home, branch[i % branch.length]];
+      return { svc, link, t: rnd(), v: 0.12 + rnd() * 0.25, dir: rnd() < 0.5 ? 1 : -1, blue: i % 5 === 0 };
     });
 
     // ---------- GL ----------
@@ -70,38 +69,50 @@
     gl.useProgram(prog);
     const aP = gl.getAttribLocation(prog, 'p'), aC = gl.getAttribLocation(prog, 'c'), aS = gl.getAttribLocation(prog, 's');
     const uM = gl.getUniformLocation(prog, 'm'), uD = gl.getUniformLocation(prog, 'd'), uPt = gl.getUniformLocation(prog, 'pt');
-    const buf = (data: Float32Array, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
-    const lineBuf = buf(new Float32Array(lines));
-    const pointBuf = buf(new Float32Array(points));
-    const dyn = new Float32Array((N + packets.length) * 8);
-    const dynBuf = buf(dyn, gl.DYNAMIC_DRAW);
+    const LV = new Float32Array(14000), PV = new Float32Array(7000), SV = new Float32Array(400);
+    const lineBuf = gl.createBuffer()!, pointBuf = gl.createBuffer()!, screenBuf = gl.createBuffer()!;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // additive glow
 
-    const bindLines = () => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+    let ln = 0, pn = 0, sn = 0;
+    const L = (a: V3, b: V3, c: V3, al: number) => {
+      if (ln + 14 > LV.length) return;
+      LV.set([a[0], a[1], a[2], c[0], c[1], c[2], al, b[0], b[1], b[2], c[0], c[1], c[2], al], ln); ln += 14;
+    };
+    const Pt = (p: V3, c: V3, al: number, s: number) => {
+      if (pn + 8 > PV.length) return;
+      PV.set([p[0], p[1], p[2], c[0], c[1], c[2], al, s], pn); pn += 8;
+    };
+    const SL = (x1: number, y1: number, x2: number, y2: number, c: V3, al: number) => {
+      if (sn + 14 > SV.length) return;
+      SV.set([x1, y1, 0, c[0], c[1], c[2], al, x2, y2, 0, c[0], c[1], c[2], al], sn); sn += 14;
+    };
+    const drawLines = (buf: WebGLBuffer, data: Float32Array, n: number) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n), gl.STREAM_DRAW);
       gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 28, 0);
       gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 28, 12);
       gl.disableVertexAttribArray(aS); gl.vertexAttrib1f(aS, 1);
+      gl.uniform1f(uPt, 0); gl.drawArrays(gl.LINES, 0, n / 7);
     };
-    const bindPoints = (b: WebGLBuffer) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    const drawPoints = () => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, pointBuf); gl.bufferData(gl.ARRAY_BUFFER, PV.subarray(0, pn), gl.STREAM_DRAW);
       gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 32, 0);
       gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 32, 12);
       gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 1, gl.FLOAT, false, 32, 28);
+      gl.uniform1f(uPt, 1); gl.drawArrays(gl.POINTS, 0, pn / 8);
     };
 
-    // ---------- camera maths ----------
+    // ---------- maths ----------
     const persp = (fov: number, asp: number, n: number, f: number) => {
       const t = 1 / Math.tan(fov / 2);
       return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0];
     };
-    const sub = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const norm = (a: number[]) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-    const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const look = (e: number[], t: number[]) => {
-      const z = norm(sub(e, t)), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
+    const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const nrm = (a: V3) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const crs = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const look = (e: V3, t: V3) => {
+      const z = nrm(sub(e, t)), x = nrm(crs([0, 1, 0], z)), y = crs(z, x);
       return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
     };
     const mul = (a: number[], b: number[]) => {
@@ -109,15 +120,46 @@
       for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
       return o;
     };
+    const proj = (m: number[], p: V3) => {
+      const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, w];
+    };
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const mix = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
     const at = (f: number) => {
       const i = Math.max(0, Math.min(N - 2, Math.floor(f))), t = Math.max(0, Math.min(1, f - i));
-      const s = t * t * (3 - 2 * t);
-      return major[i].map((v, k) => v + (major[i + 1][k] - v) * s);
+      return mix(major[i], major[i + 1], t * t * (3 - 2 * t));
     };
 
+    // ---------- behaviour per section ----------
+    // gather: minor nodes form embedding clusters; shrink: contract around the service (on-device);
+    // burst: event-mesh bursts; ring: serving pulses per second; flow: 1 = every request heads to the endpoint.
+    const MODES = [
+      { gather: 0, shrink: 0, burst: 0, ring: 0.4, flow: 0, sx: 0 },   // Client
+      { gather: 0, shrink: 0, burst: 1, ring: 0.5, flow: 0, sx: 0 },   // Orchestrator: Event Mesh bursts
+      { gather: 0, shrink: 0, burst: 0, ring: 1.6, flow: 0, sx: 0 },   // Model serving: pulses
+      { gather: 0.2, shrink: 0, burst: 0, ring: 0.4, flow: 0, sx: 0 }, // Knowledge base
+      { gather: 1, shrink: 0, burst: 0, ring: 0.3, flow: 0, sx: 0 },   // Vector index: embedding clusters
+      { gather: 0, shrink: 1, burst: 0, ring: 1.0, flow: 0, sx: 0 },   // Edge model: everything on one device
+      { gather: 0.15, shrink: 0, burst: 0, ring: 0.3, flow: 0, sx: 0 },// Docs
+      { gather: 0.5, shrink: 0, burst: 0, ring: 0.8, flow: 0, sx: 0 }, // Model registry
+      { gather: 0, shrink: 0, burst: 0.4, ring: 0.6, flow: 1, sx: 7 }, // API endpoint: requests converge
+    ];
+    const mode = { ...MODES[0] };
+
+    // ---------- input ----------
+    let mx = 0, my = 0, smx = 0, smy = 0, px = -1, py = -1, lastMove = -1e9;
+    addEventListener('pointermove', (e) => {
+      mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5;
+      px = e.clientX; py = e.clientY; lastMove = performance.now();
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { lastMove = -1e9; });
+    // keyword focus is set by the page: window.__archKw = { cat, on }
+    let kwCat = -1, kw = 0;
+
     // ---------- loop ----------
-    let cam = 0, mx = 0, my = 0, smx = 0, smy = 0, last = performance.now(), dpr = 1, running = false;
-    addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
+    let cam = 0, prevF = 0, warp = 0, last = performance.now(), dpr = 1, running = false, ringT = 0;
+    const rings: number[] = [];
     const size = () => {
       dpr = Math.min(devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(innerWidth * dpr);
@@ -131,35 +173,120 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const f = Number((window as any).__archF ?? 0);
+      const vel = Math.abs(f - prevF) / Math.max(dt, 1e-3);
+      prevF = f;
+      warp = lerp(warp, Math.min(1.2, vel * 0.9), Math.min(1, dt * 6));
       cam += (f - cam) * Math.min(1, dt * 4);
       smx += (mx - smx) * dt * 2.5; smy += (my - smy) * dt * 2.5;
+
+      const near = Math.max(0, Math.min(N - 1, Math.round(cam)));
+      const M = MODES[near];
+      for (const k of Object.keys(mode) as (keyof typeof mode)[]) mode[k] = lerp(mode[k], M[k], Math.min(1, dt * 1.6));
+
+      const k = (window as any).__archKw;
+      if (k && k.on) { kwCat = k.cat; kw = lerp(kw, 1, Math.min(1, dt * 8)); }
+      else kw = lerp(kw, 0, Math.min(1, dt * 2.5));
+
+      const ctr = major[near];
       const tgt = at(cam);
       const orbit = now * 0.00006;
-      const eye = [tgt[0] + Math.sin(orbit) * 3 + smx * 6, tgt[1] + 2.5 - smy * 4, tgt[2] + 11 + Math.cos(orbit) * 2];
-      const m = mul(persp(0.9, canvas.width / canvas.height, 0.1, 200), look(eye, [tgt[0] + smx * 2, tgt[1], tgt[2]]));
+      const dist = 11 - mode.shrink * 3.5;
+      const shift = mode.sx;
+      const eye = [tgt[0] - shift + Math.sin(orbit) * 3 + smx * 6, tgt[1] + 2.5 - smy * 4, tgt[2] + dist + Math.cos(orbit) * 2];
+      const m = mul(persp(0.9 + warp * 0.4, canvas.width / canvas.height, 0.1, 200), look(eye, [tgt[0] - shift + smx * 2, tgt[1], tgt[2]]));
 
-      // services and packets
-      const near = Math.round(cam);
-      let o = 0;
+      // minor nodes move toward their section target
+      const ease = Math.min(1, dt * 2.2);
+      for (const n of minor) {
+        let t = n.b;
+        if (mode.gather > 0.01) {
+          const c = CLUSTER[n.cat];
+          t = mix(t, [ctr[0] + c[0] + n.j[0] * 2.6, ctr[1] + c[1] + n.j[1] * 2.6, ctr[2] + c[2] + n.j[2] * 2.6], mode.gather);
+        }
+        if (mode.shrink > 0.01) t = mix(t, [ctr[0] + n.j[0] * 3.2, ctr[1] + n.j[1] * 3.2, ctr[2] + n.j[2] * 3.2], mode.shrink * 0.85);
+        n.p[0] = lerp(n.p[0], t[0], ease); n.p[1] = lerp(n.p[1], t[1], ease); n.p[2] = lerp(n.p[2], t[2], ease);
+        n.glow = lerp(n.glow, kw > 0.02 && n.cat === kwCat ? kw : 0, Math.min(1, dt * 6));
+      }
+
+      ln = 0; pn = 0; sn = 0;
+      // links
+      for (const i of branch) { const n = minor[i]; L(major[n.home], n.p, mode.gather > 0.5 ? CAT[n.cat] : BLUE, 0.3 * (1 - mode.shrink * 0.5)); }
+      for (const [a, b] of mesh) L(minor[a].p, minor[b].p, PAPER, 0.14);
+      for (const [a, b] of backbone) L(major[a], major[b], GOLD, 0.9);
+      for (const [a, b] of cross) L(major[a], major[b], BLUE, 0.55);
+      // retrieval lines: the active service pulls the nodes that match the hovered keyword
+      if (kw > 0.02) {
+        let c = 0;
+        for (const n of minor) {
+          if (n.cat !== kwCat || c > 40) continue;
+          const d = Math.hypot(n.p[0] - ctr[0], n.p[1] - ctr[1], n.p[2] - ctr[2]);
+          if (d < 16) { L(ctr, n.p, CAT[kwCat], 0.75 * kw); c++; }
+        }
+      }
+
+      // service nodes
       for (let i = 0; i < N; i++) {
         const on = i === near, pulse = 1 + 0.18 * Math.sin(now * 0.003 + i);
-        dyn.set([...major[i], ...(on ? GOLD : PAPER), on ? 1 : 0.75, (on ? 46 : 24) * pulse], o); o += 8;
+        Pt(major[i], on ? (kw > 0.05 ? CAT[kwCat] : GOLD) : PAPER, on ? 1 : 0.75, (on ? 46 : 24) * pulse);
       }
+      // dependency nodes
+      for (const n of minor) {
+        const c = n.glow > 0.05 ? mix(PAPER, CAT[n.cat], Math.min(1, n.glow * 1.4)) : (mode.gather > 0.5 ? mix(PAPER, CAT[n.cat], mode.gather * 0.8) : (n.cat === 0 && n.home % 4 === 0 ? RED : PAPER));
+        Pt(n.p, c, Math.min(1, n.a + n.glow * 0.5) * (1 - mode.shrink * 0.55), n.size * (1 + n.glow * 1.6) * (1 - mode.shrink * 0.35));
+      }
+      // packets
+      const burst = 1 + mode.burst * 3 * Math.pow(Math.max(0, Math.sin(now * 0.0025)), 6);
+      const speed = burst * (1 + warp * 5) * (1 + kw * 1.5);
       for (const p of packets) {
-        p.t += p.v * dt * p.dir;
+        const dir = mode.flow > 0.5 && p.svc ? 1 : p.dir;
+        p.t += p.v * dt * dir * speed;
         if (p.t > 1) p.t -= 1; else if (p.t < 0) p.t += 1;
-        const [a, b] = p.e;
-        dyn.set([a[0] + (b[0] - a[0]) * p.t, a[1] + (b[1] - a[1]) * p.t, a[2] + (b[2] - a[2]) * p.t, ...p.c, 0.95, 7], o); o += 8;
+        const a = p.svc ? major[p.link[0]] : major[p.link[0]];
+        const b = p.svc ? major[p.link[1]] : minor[p.link[1]].p;
+        const pos = mix(a, b, p.t);
+        const col = kw > 0.05 ? mix(p.blue ? BLUE : GOLD, CAT[kwCat], kw) : p.blue ? BLUE : GOLD;
+        Pt(pos, col, 0.95, 7 + warp * 6);
+        if (warp > 0.08) Pt(mix(a, b, Math.max(0, p.t - 0.04 * dir)), col, 0.35 * warp, 5);
+      }
+      // serving pulses: rings expanding from the active service
+      ringT += dt * mode.ring;
+      if (ringT >= 1) { ringT = 0; rings.push(0); }
+      for (let r = rings.length - 1; r >= 0; r--) {
+        rings[r] += dt * 6;
+        if (rings[r] > 9) { rings.splice(r, 1); continue; }
+        const R = rings[r], al = (1 - R / 9) * 0.7;
+        for (let s = 0; s < 40; s++) {
+          const th = (s / 40) * Math.PI * 2;
+          Pt([ctr[0] + Math.cos(th) * R, ctr[1] + Math.sin(th) * R * 0.6, ctr[2] + Math.sin(th) * R * 0.4], GOLD, al, 4);
+        }
+      }
+
+      // attention: the cursor connects to the nodes around it
+      const idle = now - lastMove;
+      if (idle < 2500 && px >= 0) {
+        const fade = 1 - idle / 2500;
+        const cx = (px / innerWidth) * 2 - 1, cy = 1 - (py / innerHeight) * 2;
+        const hits: [number, number, number][] = [];
+        for (const n of minor) {
+          const q = proj(m, n.p);
+          if (q[2] <= 0) continue;
+          const d = Math.hypot((q[0] - cx) * innerWidth / 2, (q[1] - cy) * innerHeight / 2);
+          if (d < 170) hits.push([d, q[0], q[1]]);
+        }
+        hits.sort((a, b) => a[0] - b[0]);
+        for (const [d, x, y] of hits.slice(0, 7)) SL(cx, cy, x, y, GOLD, (1 - d / 170) * 0.55 * fade);
       }
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniformMatrix4fv(uM, false, new Float32Array(m));
       gl.uniform1f(uD, dpr);
-      gl.uniform1f(uPt, 0); bindLines(); gl.drawArrays(gl.LINES, 0, lines.length / 7);
-      gl.uniform1f(uPt, 1); bindPoints(pointBuf); gl.drawArrays(gl.POINTS, 0, points.length / 8);
-      gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn);
-      bindPoints(dynBuf); gl.drawArrays(gl.POINTS, 0, N + packets.length);
+      gl.uniformMatrix4fv(uM, false, new Float32Array(m));
+      drawLines(lineBuf, LV, ln);
+      drawPoints();
+      if (sn) {
+        gl.uniformMatrix4fv(uM, false, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+        drawLines(screenBuf, SV, sn);
+      }
       requestAnimationFrame(draw);
     }
 

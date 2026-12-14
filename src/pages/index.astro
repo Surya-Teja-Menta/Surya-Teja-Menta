@@ -289,6 +289,7 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
     if (near !== active) {
       active = near;
       setNav(panels[near].id);
+      streamTitle(panels[near]);
       goLinks.forEach((a, k) => (k === near ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     }
   }
@@ -402,6 +403,79 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
     );
     panels.forEach((p) => spy.observe(p));
   }
+
+  // ---------- Content-aware effects ----------
+  const calm = () => reduce.matches;
+
+  // Section titles stream in like LLM tokens: random glyphs settle into the real word, left to right.
+  const GLYPHS = '01<>/{}[]#*+=_-AIΣλ∇';
+  const streaming = new WeakSet<HTMLElement>();
+  function streamTitle(panel: HTMLElement) {
+    const h = panel.querySelector<HTMLElement>('.p-title');
+    if (!h || calm() || streaming.has(h)) return;
+    streaming.add(h);
+    const final = h.getAttribute('aria-label') ?? h.textContent ?? '';
+    h.setAttribute('aria-label', final);
+    const t0 = performance.now(), dur = 520 + final.length * 28;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const done = Math.floor(k * final.length);
+      h.textContent = final.slice(0, done) + [...final.slice(done)].map((ch) => (ch === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
+      if (k < 1) requestAnimationFrame(tick); else { h.textContent = final; streaming.delete(h); }
+    };
+    requestAnimationFrame(tick);
+  }
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !on) { streamTitle(e.target as HTMLElement); seen.unobserve(e.target); } }), { threshold: 0.3 });
+    panels.forEach((p) => seen.observe(p));
+  }
+
+  // Keywords: hovering a technology anywhere tells the 3D field which part of the system to light up.
+  const KW: [RegExp, number][] = [
+    [/\bsap\b|btp|hana|event mesh|cloud foundry|ui5|dynatrace|\bjava\b|maven/i, 0],
+    [/\brag\b|llm|gen ?ai|generative|chatbot|langchain|hugging|openai|llama|chroma|pinecone|bm25|prompt|vector|embedding|agent|chainlit|transformer|bart|\bt5\b|nlp|summar|speech|translat/i, 1],
+    [/yolo|vision|opencv|esrgan|image|\bcnn\b|detection|\bgans?\b|super-resolution/i, 3],
+    [/kubernetes|docker|cloud run|\bgcp\b|\baws\b|sagemaker|mlops|\bgit|deploy|cloud/i, 4],
+    [/machine learning|\bml\b|pytorch|tensorflow|keras|scikit|sklearn|statistic|time.series|signal|reinforcement|\bdqn\b|\bppo\b|\bsvc\b|predict|regression|decision tree|ensemble|data/i, 2],
+  ];
+  const kwOf = (text: string) => { for (const [re, c] of KW) if (re.test(text)) return c; return -1; };
+  let hot: Element | null = null;
+  document.addEventListener('pointerover', (e) => {
+    const el = (e.target as Element).closest?.('li, a, span, text, button, .j-title, .r-name, .r-stack, .now-role');
+    if (el === hot) return;
+    hot?.classList.remove('kw-hot');
+    hot = null;
+    (window as any).__archKw = { cat: -1, on: false };
+    if (!el) return;
+    const text = (el.textContent ?? '').trim();
+    if (!text || text.length > 140) return;
+    const cat = kwOf(text);
+    if (cat < 0) return;
+    hot = el;
+    el.classList.add('kw-hot');
+    el.setAttribute('data-kw', String(cat));
+    (window as any).__archKw = { cat, on: true };
+  });
+
+  // Cards tilt toward the cursor and carry a spotlight under it.
+  const tiltSel = '.rail-item a, .job-in, .card, .now-stack li';
+  document.addEventListener('pointermove', (e) => {
+    if (calm()) return;
+    const el = (e.target as Element).closest?.(tiltSel) as HTMLElement | null;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+    if (!el.matches('.now-stack li')) {
+      el.style.setProperty('--ry', `${((x - 0.5) * 10).toFixed(2)}deg`);
+      el.style.setProperty('--rx', `${((0.5 - y) * 8).toFixed(2)}deg`);
+    }
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    const el = (e.target as Element).closest?.(tiltSel) as HTMLElement | null;
+    if (el && !el.contains(e.relatedTarget as Node)) { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); }
+  });
 
   sync();
 </script>
@@ -542,6 +616,28 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
   @media (prefers-reduced-motion: reduce) { .stage-on .panel[data-node]::after { animation: none; } }
   .stage-on .stage .panel[data-node] { padding-top: calc(var(--header-h) + 2.8rem); }
   .stage-on .graph-wrap { background: rgba(6,6,6,.78); backdrop-filter: blur(6px); }
+
+  /* hover: tilt + spotlight */
+  .rail-item a, .job-in, .card, .now-stack li { position: relative; }
+  .rail-item a, .job-in { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease-out), background-color .25s, color .25s, border-color .25s, box-shadow .35s; }
+  .rail-item a:hover, .job-in:hover { box-shadow: 0 24px 60px -30px rgba(242,183,5,.55), 0 0 0 1px rgba(242,183,5,.5); border-color: var(--gold); }
+  .rail-item a::after, .job-in::after, .card::after, .now-stack li::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(242,183,5,.22), transparent 65%); }
+  .rail-item a:hover::after, .job-in:hover::after, .card:hover::after, .now-stack li:hover::after { opacity: 1; }
+  .card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); position: relative; overflow: hidden; }
+  .card:hover, .card:focus-visible { transform: perspective(900px) translateY(-8px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .now-stack li { transition: padding-left .3s var(--ease-out), color .3s; }
+  .now-stack li:hover { padding-left: 1rem; color: var(--gold); }
+
+  /* keywords the field is reacting to */
+  .kw-hot { transition: color .2s, text-shadow .2s, border-color .2s; }
+  .j-tags li.kw-hot { border-color: currentColor; }
+  .kw-hot[data-kw='0'] { color: #ff6b5e !important; text-shadow: 0 0 14px rgba(230,59,46,.6); }
+  .kw-hot[data-kw='1'] { color: var(--gold) !important; text-shadow: 0 0 14px rgba(242,183,5,.6); }
+  .kw-hot[data-kw='2'] { color: #6f8dff !important; text-shadow: 0 0 14px rgba(36,87,255,.7); }
+  .kw-hot[data-kw='3'] { color: #9fb6ff !important; text-shadow: 0 0 14px rgba(115,158,255,.6); }
+  .kw-hot[data-kw='4'] { color: #ff8f85 !important; text-shadow: 0 0 14px rgba(255,128,115,.6); }
+  @media (prefers-reduced-motion: reduce) { .rail-item a, .job-in, .card { transform: none !important; } .kw-hot { text-shadow: none !important; } }
 
   /* minimap: small dots at the right edge */
   .minimap { position: absolute; right: calc(var(--gutter) * 0.5); top: 50%; transform: translateY(-50%); z-index: 20; }
