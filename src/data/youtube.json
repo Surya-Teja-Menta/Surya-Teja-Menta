@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "EjmUGhFFjJQ",
+      "title": "How does overfitting hurt predictions? #Shorts",
+      "published": "2026-12-15T20:12:10+00:00",
+      "short": true
+    },
+    {
+      "id": "NAPW6xCEGcc",
+      "title": "What is bias in a model? #Shorts",
+      "published": "2026-12-15T17:12:17+00:00",
+      "short": true
+    },
+    {
+      "id": "aJ51rgnWaXM",
+      "title": "Machine Learning: Bias-Variance Trade-off — The Invisible Wall Behind Every Prediction #Shorts",
+      "published": "2026-12-15T14:12:09+00:00",
+      "short": true
+    },
+    {
+      "id": "392Qfmgur0Q",
+      "title": "Machine Learning: Bias-Variance Trade-off — The Invisible Wall Behind Every Prediction",
+      "published": "2026-12-15T13:12:32+00:00",
+      "short": false
+    },
+    {
       "id": "dV-DwKKK_ik",
       "title": "What is the simplest way to receive live updates from a server? #Shorts",
       "published": "2026-12-13T21:29:12+00:00",
@@ -284,5 +308,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-14T12:01:02.242Z"
+  "updated": "2026-12-15T21:56:26.929Z"
 }
