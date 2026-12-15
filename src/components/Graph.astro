@@ -139,7 +139,8 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
   const nodeEls = {};
   sim.forEach((n) => {
     const look = LOOK[n.domain];
-    const g = mk('g', { tabindex: 0, role: 'button', class: 'node', 'aria-label': `${n.label}, ${domains[n.domain].label}, ${adj[n.id].size} connections` });
+    const KWC = { sap: 0, genai: 1, ml: 2, data: 2, vision: 3, cloud: 4 };
+    const g = mk('g', { tabindex: 0, role: 'button', class: 'node', 'data-kw': KWC[n.domain] ?? -1, 'aria-label': `${n.label}, ${domains[n.domain].label}, ${adj[n.id].size} connections` });
     g.appendChild(shape(look.s, rad(n), look.c));
     const t = mk('text', { y: rad(n) + 15, 'text-anchor': 'middle', class: 'lbl w' + n.weight });
     t.textContent = n.label;
@@ -190,6 +191,7 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
       l.style.opacity = dim ? 0.08 : 1;
     });
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.domain === domain)));
+    if (typeof preview === 'function') preview(null);
     side.replaceChildren();
     if (selected) {
       const n = byId[selected];
@@ -262,6 +264,26 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
     }
   });
 
+  // Hover preview: a shape's own links light up and its neighbours step forward, without changing the selection.
+  let hov = null;
+  function preview(id) {
+    if (id && id === hov) return;
+    hov = id;
+    if (selected || domain) id = null;
+    const near = id ? new Set([id, ...adj[id]]) : null;
+    sim.forEach((n) => nodeEls[n.id].classList.toggle('near', !!near && near.has(n.id) && n.id !== id));
+    sim.forEach((n) => nodeEls[n.id].classList.toggle('far', !!near && !near.has(n.id)));
+    edgeEls.forEach((l) => {
+      const on = !!id && (l.dataset.a === id || l.dataset.b === id);
+      l.classList.toggle('lit', on);
+      l.classList.toggle('far', !!id && !on);
+    });
+  }
+  const idOf = (g) => g && Object.keys(nodeEls).find((k) => nodeEls[k] === g);
+  svg.addEventListener('pointerover', (e) => preview(idOf(e.target.closest('.node')) || null));
+  svg.addEventListener('pointerleave', () => preview(null));
+  chips.forEach((c) => c.addEventListener('click', () => preview(null)));
+
   let raf = 0;
   function run() {
     if (raf || reduce) { if (reduce) { tick(); paint(); } return; }
@@ -307,7 +329,20 @@ const count = (d: string) => nodes.filter((n) => n.domain === d).length;
   .graph-svg .node:active { cursor: grabbing; }
   .graph-svg .node:focus-visible { outline: none; }
   .graph-svg .node:focus-visible > :first-child { stroke: var(--gold); stroke-width: 3; }
-  .graph-svg .lbl { fill: var(--paper); stroke: var(--paper); stroke-width: 0.45px; font-size: 12px; font-family: var(--font); pointer-events: none; }
+  .graph-svg .lbl { fill: var(--paper); stroke: var(--paper); stroke-width: 0.45px; font-size: 12px; font-family: var(--font); user-select: none; transition: fill .25s, stroke .25s, opacity .25s; }
+  .graph-svg .node > :first-child { transform-box: fill-box; transform-origin: center; transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .3s; }
+  .graph-svg line { transition: opacity .25s, stroke .25s; }
+  .graph-svg line.lit { stroke: var(--gold); stroke-width: 1.8; }
+  .graph-svg line.far { opacity: 0.12 !important; }
+  .graph-svg .node.far { opacity: 0.35; }
+  .graph-svg .node.near .lbl { fill: var(--paper); stroke: var(--paper); }
+  .graph-svg .node.kw-hot > :first-child { transform: scale(1.45); filter: drop-shadow(0 0 6px currentColor); }
+  .graph-svg .node.kw-hot .lbl { font-weight: 700; }
+  .graph-svg .node[data-kw='0'] { color: #ff6b5e; } .graph-svg .node[data-kw='1'] { color: #f2b705; } .graph-svg .node[data-kw='2'] { color: #7d97ff; }
+  .graph-svg .node[data-kw='3'] { color: #a9c0ff; } .graph-svg .node[data-kw='4'] { color: #ff8f85; }
+  .graph-svg .node.kw-hot .lbl, .graph-svg .node.kw-sib .lbl { fill: currentColor; stroke: currentColor; transition-delay: var(--d, 0ms); }
+  .graph-svg .node.kw-sib > :first-child { transform: scale(1.2); transition-delay: var(--d, 0ms); }
+  @media (prefers-reduced-motion: reduce) { .graph-svg .node > :first-child { transition: none; } }
   .graph-svg .lbl.w3 { font-size: 13px; font-weight: 700; stroke-width: 0.6px; }
   .graph-svg .lbl.w1 { fill: var(--paper-2); stroke: var(--paper-2); font-size: 11.5px; }
   .graph-svg .node.dim { opacity: 0.14; }

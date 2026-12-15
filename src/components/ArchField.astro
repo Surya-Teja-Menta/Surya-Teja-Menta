@@ -184,7 +184,10 @@
       for (const k of Object.keys(mode) as (keyof typeof mode)[]) mode[k] = lerp(mode[k], M[k], Math.min(1, dt * 1.6));
 
       const k = (window as any).__archKw;
-      if (k && k.on) { kwCat = k.cat; kw = lerp(kw, 1, Math.min(1, dt * 8)); }
+      if (k && k.on) {
+        if (k.cat !== kwCat && kw > 0.1) kw = lerp(kw, 0, Math.min(1, dt * 10)); // fade out before switching colour
+        else { kwCat = k.cat; kw = lerp(kw, k.s ?? 1, Math.min(1, dt * 8)); }
+      }
       else kw = lerp(kw, 0, Math.min(1, dt * 2.5));
 
       const ctr = major[near];

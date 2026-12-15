@@ -430,32 +430,106 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
     panels.forEach((p) => seen.observe(p));
   }
 
-  // Keywords: hovering a technology anywhere tells the 3D field which part of the system to light up.
-  const KW: [RegExp, number][] = [
-    [/\bsap\b|btp|hana|event mesh|cloud foundry|ui5|dynatrace|\bjava\b|maven/i, 0],
-    [/\brag\b|llm|gen ?ai|generative|chatbot|langchain|hugging|openai|llama|chroma|pinecone|bm25|prompt|vector|embedding|agent|chainlit|transformer|bart|\bt5\b|nlp|summar|speech|translat/i, 1],
-    [/yolo|vision|opencv|esrgan|image|\bcnn\b|detection|\bgans?\b|super-resolution/i, 3],
-    [/kubernetes|docker|cloud run|\bgcp\b|\baws\b|sagemaker|mlops|\bgit|deploy|cloud/i, 4],
-    [/machine learning|\bml\b|pytorch|tensorflow|keras|scikit|sklearn|statistic|time.series|signal|reinforcement|\bdqn\b|\bppo\b|\bsvc\b|predict|regression|decision tree|ensemble|data/i, 2],
+  // Keywords: every technology term on the page becomes a live "token". Hovering one lights it in its field's colour,
+  // retrieves every related term in the same section (staggered, like search results arriving), and tells the 3D
+  // field which part of the system to light up. Hovering a card without touching a term gives a softer, ambient pull.
+  // 0 SAP, 1 Gen AI, 2 ML and data, 3 Vision, 4 Cloud and delivery
+  const TERMS: [string, number][] = [
+    ['SAP Business Technology Platform', 0], ['SAP Business AI Platform', 0], ['SAP BTP', 0], ['SAP AI Core', 0], ['SAP HANA DB', 0], ['SAP HANA', 0], ['SAP UI5', 0],
+    ['Advanced Event Mesh', 0], ['Event Mesh', 0], ['Cloud Foundry', 0], ['Dynatrace', 0], ['Java', 0], ['Maven', 0], ['SAP', 0],
+    ['Generative AI Developer', 1], ['generative AI', 1], ['Gen AI', 1], ['AI engineer', 1], ['LLM fine-tuning', 1], ['LLM-powered chatbots', 1], ['LLM chatbots', 1], ['LLMs?', 1], ['RAG', 1],
+    ['chatbots?', 1], ['LangChain', 1], ['Hugging Face', 1], ['OpenAI', 1], ['Llama 3\\.2', 1], ['ChromaDB', 1], ['vector store', 1], ['Pinecone', 1], ['BM25', 1],
+    ['prompt engineering', 1], ['Chainlit', 1], ['Transformers', 1], ['BART', 1], ['T5', 1], ['NLP', 1], ['summari[sz]\\w*', 1], ['paraphras\\w*', 1],
+    ['speech recognition', 1], ['Speech', 1], ['translat\\w*', 1], ['multi-modal', 1], ['semantic chunking', 1], ['agents?', 1],
+    ['machine learning', 2], ['ML engineering', 2], ['deep learning', 2], ['data science', 2], ['Data Scientist', 2], ['data analyst', 2], ['PyTorch', 2], ['TensorFlow', 2],
+    ['Keras', 2], ['scikit-learn', 2], ['time-series', 2], ['time series', 2], ['signal processing', 2], ['reinforcement learning', 2], ['Deep Q-Networks', 2], ['DQN', 2], ['PPO', 2],
+    ['curriculum learning', 2], ['statistics', 2], ['ensemble learning', 2], ['decision trees?', 2], ['logistic regression', 2], ['regression', 2], ['classification', 2],
+    ['support vector classifier', 2], ['SVC', 2], ['Gini impurity', 2], ['information gain', 2], ['Pandas', 2], ['NumPy', 2], ['Google Data Studio', 2], ['analytics', 2],
+    ['a small model', 2], ['model inference', 2], ['transfer learning', 2], ['drift', 2],
+    ['YOLOv8', 3], ['computer vision', 3], ['OpenCV', 3], ['Real-ESRGAN', 3], ['ESRGAN', 3], ['super-resolution', 3], ['convolutional network', 3], ['CNN', 3],
+    ['fire and smoke', 3], ['vision models?', 3], ['images?', 3], ['pixels', 3],
+    ['Google Cloud Run', 4], ['GCP Cloud Run', 4], ['Cloud Run', 4], ['AWS SageMaker', 4], ['SageMaker', 4], ['Kubernetes', 4], ['Docker', 4], ['MLOps', 4],
+    ['Git & GitHub', 4], ['model versioning', 4], ['Streamlit', 4], ['system design', 4], ['in production', 4], ['deploy\\w*', 4],
   ];
-  const kwOf = (text: string) => { for (const [re, c] of KW) if (re.test(text)) return c; return -1; };
-  let hot: Element | null = null;
-  document.addEventListener('pointerover', (e) => {
-    const el = (e.target as Element).closest?.('li, a, span, text, button, .j-title, .r-name, .r-stack, .now-role');
-    if (el === hot) return;
-    hot?.classList.remove('kw-hot');
-    hot = null;
-    (window as any).__archKw = { cat: -1, on: false };
-    if (!el) return;
-    const text = (el.textContent ?? '').trim();
-    if (!text || text.length > 140) return;
-    const cat = kwOf(text);
-    if (cat < 0) return;
-    hot = el;
-    el.classList.add('kw-hot');
-    el.setAttribute('data-kw', String(cat));
-    (window as any).__archKw = { cat, on: true };
+  const termRe = new RegExp(`(?<![\\w-])(${[...TERMS].sort((a, b) => b[0].length - a[0].length).map((t) => t[0]).join('|')})(?![\\w-])`, 'gi');
+  const catOf = (s: string) => { for (const [t, c] of TERMS) if (new RegExp(`^(?:${t})$`, 'i').test(s)) return c; return -1; };
+  const KC = ['#ff6b5e', '#f2b705', '#7d97ff', '#a9c0ff', '#ff8f85'];
+  const SKIP = '.p-title, .typed, h1, .cards, .minimap, .graph, .j-when, .r-year, .sr-only, [aria-hidden="true"], script, style';
+
+  // Wrap each term in the panels (once, at load). A tag or list item that IS one term becomes the token itself.
+  const walker = document.createTreeWalker(world, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement?.closest(SKIP) || !n.textContent?.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  for (const tn of texts) {
+    const s = tn.textContent!;
+    termRe.lastIndex = 0;
+    const parent = tn.parentElement!;
+    const whole = s.trim().match(new RegExp(`^${termRe.source}$`, 'i'));
+    if (whole && parent.childNodes.length === 1 && parent.matches('li')) {
+      parent.classList.add('kw'); parent.dataset.kw = String(catOf(s.trim()));
+      continue;
+    }
+    if (!termRe.test(s)) continue;
+    termRe.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    let at = 0;
+    for (const m of s.matchAll(termRe)) {
+      frag.append(s.slice(at, m.index));
+      const sp = document.createElement('span');
+      sp.className = 'kw'; sp.dataset.kw = String(catOf(m[0])); sp.textContent = m[0];
+      frag.append(sp);
+      at = m.index! + m[0].length;
+    }
+    frag.append(s.slice(at));
+    tn.replaceWith(frag);
+  }
+  // Graph shapes and filter chips speak the same language.
+  const DOM: Record<string, number> = { sap: 0, genai: 1, ml: 2, data: 2, vision: 3, cloud: 4 };
+  world.querySelectorAll<HTMLElement>('.graph-chips [data-domain]').forEach((b) => { const c = DOM[b.dataset.domain!]; if (c != null) { b.classList.add('kw'); b.dataset.kw = String(c); } });
+  // Each card takes the colour of the field it is mostly about; its spotlight and border glow in that colour.
+  const cardSel = '.job-in, .rail-item a, .pred li, .plain li, .now-stack li';
+  world.querySelectorAll<HTMLElement>(cardSel).forEach((card) => {
+    const n = [0, 0, 0, 0, 0];
+    card.querySelectorAll<HTMLElement>('[data-kw]').forEach((k) => n[+k.dataset.kw!]++);
+    if (card.dataset.kw) n[+card.dataset.kw] += 2;
+    const best = n.indexOf(Math.max(...n));
+    if (n[best] > 0) { card.dataset.kdom = String(best); card.style.setProperty('--kc', KC[best]); }
+  });
+
+  const setField = (cat: number, s: number) => ((window as any).__archKw = { cat, on: cat >= 0, s });
+  let hot: Element | null = null;
+  let sibs: Element[] = [];
+  const clearHot = () => {
+    hot?.classList.remove('kw-hot');
+    sibs.forEach((x) => x.classList.remove('kw-sib'));
+    hot = null; sibs = [];
+  };
+  document.addEventListener('pointerover', (e) => {
+    const t = e.target as Element;
+    const el = t.closest?.('.kw[data-kw], .graph-svg .node[data-kw]');
+    if (el && el === hot) return;
+    clearHot();
+    if (el) {
+      const cat = +(el as HTMLElement).dataset.kw!;
+      if (cat < 0) return setField(-1, 0);
+      hot = el;
+      el.classList.add('kw-hot');
+      const scope = el.closest('[data-panel]') ?? world;
+      sibs = [...scope.querySelectorAll(`.kw[data-kw="${cat}"], .graph-svg .node[data-kw="${cat}"]`)].filter((x) => x !== el);
+      const r0 = el.getBoundingClientRect();
+      sibs.forEach((x) => {
+        const r = x.getBoundingClientRect();
+        (x as HTMLElement).style.setProperty('--d', `${Math.min(420, Math.hypot(r.left - r0.left, r.top - r0.top) * 0.45).toFixed(0)}ms`);
+        x.classList.add('kw-sib');
+      });
+      return setField(cat, 1);
+    }
+    const card = t.closest?.('[data-kdom]') as HTMLElement | null;
+    setField(card ? +card.dataset.kdom! : -1, 0.45);
+  });
+  document.documentElement.addEventListener('pointerleave', () => { clearHot(); setField(-1, 0); });
 
   // Cards tilt toward the cursor and carry a spotlight under it.
   const tiltSel = '.rail-item a, .job-in, .card, .now-stack li';
@@ -544,9 +618,9 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
   .rail { min-width: 0; list-style: none; margin: 0; padding: 0 0 1rem; display: flex; gap: clamp(1rem, 0.8rem + 1vw, 1.6rem); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--paper-3) transparent; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .rail-item { flex: 0 0 min(78vw, 22rem); scroll-snap-align: start; }
   .rail-item a { position: relative; display: grid; align-content: start; gap: 0.7rem; height: 100%; padding: 1.4rem; border: 1px solid var(--grid-strong); color: var(--paper); text-decoration: none; transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out), border-color 0.25s; }
-  .rail-item a:hover { background: var(--paper); color: var(--sky); border-color: var(--paper); }
   .r-year { font-size: var(--step--1); letter-spacing: 0.08em; color: var(--paper-3); }
-  .rail-item a:hover .r-year, .rail-item a:hover .r-stack, .rail-item a:hover .r-text { color: var(--sky); }
+  .r-name { transition: color .3s var(--ease-out); }
+  .rail-item a:hover .r-name { color: color-mix(in srgb, var(--kc, #f2b705) 35%, var(--paper)); }
   .r-name { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; }
   .r-text { color: var(--paper-2); font-size: 0.95rem; }
   .r-stack { color: var(--paper-3); font-size: var(--step--1); margin-top: auto; padding-top: 0.4rem; }
@@ -619,25 +693,45 @@ const cards = [...links, { label: 'Email', href: `mailto:${person.email}` }, { l
 
   /* hover: tilt + spotlight */
   .rail-item a, .job-in, .card, .now-stack li { position: relative; }
-  .rail-item a, .job-in { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease-out), background-color .25s, color .25s, border-color .25s, box-shadow .35s; }
-  .rail-item a:hover, .job-in:hover { box-shadow: 0 24px 60px -30px rgba(242,183,5,.55), 0 0 0 1px rgba(242,183,5,.5); border-color: var(--gold); }
+  .rail-item a, .job-in { --kc: #f2b705; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease-out), background-color .25s, color .25s, border-color .25s, box-shadow .35s; }
+  .rail-item a:hover, .job-in:hover { box-shadow: 0 24px 60px -30px color-mix(in srgb, var(--kc) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--kc) 50%, transparent); border-color: color-mix(in srgb, var(--kc) 80%, transparent); }
   .rail-item a::after, .job-in::after, .card::after, .now-stack li::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(242,183,5,.22), transparent 65%); }
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--kc, #f2b705) 22%, transparent), transparent 65%); }
+  .card::after { --kc: #f2b705; }
   .rail-item a:hover::after, .job-in:hover::after, .card:hover::after, .now-stack li:hover::after { opacity: 1; }
   .card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); position: relative; overflow: hidden; }
   .card:hover, .card:focus-visible { transform: perspective(900px) translateY(-8px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
   .now-stack li { transition: padding-left .3s var(--ease-out), color .3s; }
   .now-stack li:hover { padding-left: 1rem; color: var(--gold); }
 
-  /* keywords the field is reacting to */
-  .kw-hot { transition: color .2s, text-shadow .2s, border-color .2s; }
-  .j-tags li.kw-hot { border-color: currentColor; }
-  .kw-hot[data-kw='0'] { color: #ff6b5e !important; text-shadow: 0 0 14px rgba(230,59,46,.6); }
-  .kw-hot[data-kw='1'] { color: var(--gold) !important; text-shadow: 0 0 14px rgba(242,183,5,.6); }
-  .kw-hot[data-kw='2'] { color: #6f8dff !important; text-shadow: 0 0 14px rgba(36,87,255,.7); }
-  .kw-hot[data-kw='3'] { color: #9fb6ff !important; text-shadow: 0 0 14px rgba(115,158,255,.6); }
-  .kw-hot[data-kw='4'] { color: #ff8f85 !important; text-shadow: 0 0 14px rgba(255,128,115,.6); }
-  @media (prefers-reduced-motion: reduce) { .rail-item a, .job-in, .card { transform: none !important; } .kw-hot { text-shadow: none !important; } }
+  /* keyword tokens: each term carries its field's colour; it shows only when you come near or touch it */
+  .kw[data-kw='0'] { --kc: #ff6b5e; } .kw[data-kw='1'] { --kc: #f2b705; } .kw[data-kw='2'] { --kc: #7d97ff; }
+  .kw[data-kw='3'] { --kc: #a9c0ff; } .kw[data-kw='4'] { --kc: #ff8f85; }
+  span.kw { text-decoration: underline 1px transparent; text-underline-offset: 0.24em; text-decoration-skip-ink: auto;
+    transition: color .35s var(--ease-out), text-decoration-color .35s var(--ease-out), text-shadow .35s var(--ease-out); transition-delay: var(--d, 0ms); }
+  li.kw { transition: color .35s var(--ease-out), border-color .35s var(--ease-out), box-shadow .35s var(--ease-out), padding-left .3s var(--ease-out); transition-delay: var(--d, 0ms); }
+  @media (hover: hover) and (pointer: fine) {
+    /* coming near: the terms in the block you are reading reveal a faint hairline in their colour */
+    :is(p, li, .job-in, .rail-item a, .pred li, .cred):hover span.kw { text-decoration-color: color-mix(in srgb, var(--kc) 40%, transparent); }
+  }
+  /* related: every term of the same field in this section answers, nearest first */
+  span.kw.kw-sib { color: color-mix(in srgb, var(--kc) 75%, var(--paper)); text-decoration-color: color-mix(in srgb, var(--kc) 70%, transparent); }
+  li.kw.kw-sib { color: color-mix(in srgb, var(--kc) 75%, var(--paper)); border-color: color-mix(in srgb, var(--kc) 55%, transparent); }
+  /* touched */
+  span.kw { border-radius: 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  span.kw.kw-hot { color: var(--kc); text-decoration-color: var(--kc); text-shadow: 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); transition-delay: 0ms;
+    background: color-mix(in srgb, var(--kc) 14%, transparent); box-shadow: 0 0 0 0.14em color-mix(in srgb, var(--kc) 14%, transparent); }
+  li.kw.kw-hot { color: var(--kc); border-color: var(--kc); transition-delay: 0ms; background: color-mix(in srgb, var(--kc) 14%, transparent); }
+  .now-stack li.kw.kw-hot { background: none; }
+  .j-tags li.kw.kw-hot { box-shadow: 0 0 16px -4px color-mix(in srgb, var(--kc) 70%, transparent), inset 0 0 10px -6px var(--kc); }
+  .now-stack li.kw.kw-hot { color: var(--kc); }
+  .graph-chips button.kw { transition: color .3s, border-color .3s, box-shadow .3s; }
+  .graph-chips button.kw.kw-hot { color: var(--paper); border-color: var(--kc); box-shadow: 0 0 14px -4px var(--kc); }
+  @media (prefers-reduced-motion: reduce) {
+    .rail-item a, .job-in, .card { transform: none !important; }
+    span.kw, li.kw { transition-delay: 0ms !important; }
+    span.kw.kw-hot { text-shadow: none; }
+  }
 
   /* minimap: small dots at the right edge */
   .minimap { position: absolute; right: calc(var(--gutter) * 0.5); top: 50%; transform: translateY(-50%); z-index: 20; }
