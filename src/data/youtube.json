@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "LrCB8fNmLZw",
+      "title": "What guarantees my email arrives intact? #Shorts",
+      "published": "2026-12-18T01:30:54+00:00",
+      "short": true
+    },
+    {
+      "id": "KBj-MLUQGfU",
+      "title": "How does a computer send a message over a wire? #Shorts",
+      "published": "2026-12-17T22:30:26+00:00",
+      "short": true
+    },
+    {
+      "id": "36LYW4jDGRw",
+      "title": "System Design Communication Protocols: Why Messages Collapse Without Rules #Shorts",
+      "published": "2026-12-17T19:31:00+00:00",
+      "short": true
+    },
+    {
+      "id": "WR8vHjJfrBo",
+      "title": "System Design Communication Protocols: Why Messages Collapse Without Rules",
+      "published": "2026-12-17T18:31:35+00:00",
+      "short": false
+    },
+    {
       "id": "ZvEO3eGUrzU",
       "title": "Why can a 99% accurate medical test still be wrong most of the time? #Shorts",
       "published": "2026-12-17T01:07:23+00:00",
@@ -332,5 +356,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-17T08:41:18.988Z"
+  "updated": "2026-12-18T08:35:12.354Z"
 }
