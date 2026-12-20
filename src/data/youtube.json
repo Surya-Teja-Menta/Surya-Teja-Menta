@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "SS6k8fkB8lA",
+      "title": "How does a matrix transform a vector? #Shorts",
+      "published": "2026-12-19T19:50:37+00:00",
+      "short": true
+    },
+    {
+      "id": "xSXHOqY07Uw",
+      "title": "What is a scalar in machine learning? #Shorts",
+      "published": "2026-12-19T16:51:11+00:00",
+      "short": true
+    },
+    {
+      "id": "1S-NbT3dIfs",
+      "title": "Scalars, Vectors, Matrices, Tensors, Vector Operations and Dot Product : Machine Learning #Shorts",
+      "published": "2026-12-19T13:51:06+00:00",
+      "short": true
+    },
+    {
+      "id": "BhyNSTVv1Dg",
+      "title": "Scalars, Vectors, Matrices, Tensors, Vector Operations and Dot Product : Machine Learning",
+      "published": "2026-12-19T12:51:32+00:00",
+      "short": false
+    },
+    {
       "id": "LrCB8fNmLZw",
       "title": "What guarantees my email arrives intact? #Shorts",
       "published": "2026-12-18T01:30:54+00:00",
@@ -356,5 +380,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-18T08:35:12.354Z"
+  "updated": "2026-12-20T08:31:45.217Z"
 }
