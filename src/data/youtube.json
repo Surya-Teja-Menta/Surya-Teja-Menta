@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "DqaQBZlwDSQ",
+      "title": "How do we find the chance of rolling three or less? #Shorts",
+      "published": "2026-12-22T22:14:08+00:00",
+      "short": true
+    },
+    {
+      "id": "BCqmRY7_5fo",
+      "title": "What is a probability mass function? #Shorts",
+      "published": "2026-12-22T19:14:10+00:00",
+      "short": true
+    },
+    {
+      "id": "fM456TdBwlY",
+      "title": "Random variables, PMF, PDF, CDF: what nobody tells you about how chance works #Shorts",
+      "published": "2026-12-22T16:13:39+00:00",
+      "short": true
+    },
+    {
+      "id": "IRNS4v6NkhE",
+      "title": "Random variables, PMF, PDF, CDF: what nobody tells you about how chance works",
+      "published": "2026-12-22T15:14:35+00:00",
+      "short": false
+    },
+    {
       "id": "SS6k8fkB8lA",
       "title": "How does a matrix transform a vector? #Shorts",
       "published": "2026-12-19T19:50:37+00:00",
@@ -380,5 +404,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-20T08:31:45.217Z"
+  "updated": "2026-12-23T08:56:56.930Z"
 }
