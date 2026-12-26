@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "v5Zr3xNyR5A",
+      "title": "Why can't you add up continuous probabilities like dice rolls? #Shorts",
+      "published": "2026-12-25T17:26:14+00:00",
+      "short": true
+    },
+    {
+      "id": "J7WeU2aUgBA",
+      "title": "Why is the probability of an exact time always zero? #Shorts",
+      "published": "2026-12-25T14:25:46+00:00",
+      "short": true
+    },
+    {
+      "id": "ztrwnKI0V3w",
+      "title": "Statistics: Random Variables, PMF, PDF, CDF - What Nobody Tells You About the Math of #Shorts",
+      "published": "2026-12-25T11:25:54+00:00",
+      "short": true
+    },
+    {
+      "id": "4ZTw-EUtBR8",
+      "title": "Statistics: Random Variables, PMF, PDF, CDF - What Nobody Tells You About the Math of Randomness",
+      "published": "2026-12-25T10:27:01+00:00",
+      "short": false
+    },
+    {
       "id": "DMeoMNckjj0",
       "title": "How do we measure things too tiny or huge? #Shorts",
       "published": "2026-12-23T19:59:00+00:00",
@@ -428,5 +452,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-24T09:05:02.545Z"
+  "updated": "2026-12-26T08:52:15.755Z"
 }
