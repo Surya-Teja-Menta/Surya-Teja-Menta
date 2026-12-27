@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "24Kp6oWaOsU",
+      "title": "Why does your smart home lag even on a fast connection? #Shorts",
+      "published": "2026-12-27T07:30:32+00:00",
+      "short": true
+    },
+    {
+      "id": "ggxxZ1KW84E",
+      "title": "Why does your video keep playing when the internet starts to lag? #Shorts",
+      "published": "2026-12-27T04:00:16+00:00",
+      "short": true
+    },
+    {
+      "id": "jc_nACZ4TSk",
+      "title": "System Design: HTTP to QUIC; Why your internet is a motorcycle gang #Shorts",
+      "published": "2026-12-26T15:00:35+00:00",
+      "short": true
+    },
+    {
+      "id": "H5tSO5Hfpn4",
+      "title": "System Design: HTTP to QUIC; Why your internet is a motorcycle gang",
+      "published": "2026-12-26T11:30:41+00:00",
+      "short": false
+    },
+    {
       "id": "v5Zr3xNyR5A",
       "title": "Why can't you add up continuous probabilities like dice rolls? #Shorts",
       "published": "2026-12-25T17:26:14+00:00",
@@ -452,5 +476,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-26T08:52:15.755Z"
+  "updated": "2026-12-27T09:07:33.929Z"
 }
