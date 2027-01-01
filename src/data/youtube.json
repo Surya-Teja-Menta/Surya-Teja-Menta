@@ -2,6 +2,30 @@
   "channel": "https://www.youtube.com/@AdyoraAI",
   "videos": [
     {
+      "id": "IFj7iHaJF78",
+      "title": "Why does AI make things up even when it provides a source? #Shorts",
+      "published": "2027-01-01T07:30:31+00:00",
+      "short": true
+    },
+    {
+      "id": "S1RdCrBv5qQ",
+      "title": "How can AI models keep their facts up to date? #Shorts",
+      "published": "2027-01-01T03:00:11+00:00",
+      "short": true
+    },
+    {
+      "id": "ECvPPzJx23A",
+      "title": "RAG: Retrieval-Augmented Generation | The Open-Book AI Revolution #Shorts",
+      "published": "2026-12-31T15:30:10+00:00",
+      "short": true
+    },
+    {
+      "id": "KF30eU6MVyE",
+      "title": "RAG: Retrieval-Augmented Generation | The Open-Book AI Revolution",
+      "published": "2026-12-31T13:00:00+00:00",
+      "short": false
+    },
+    {
       "id": "24Kp6oWaOsU",
       "title": "Why does your smart home lag even on a fast connection? #Shorts",
       "published": "2026-12-27T07:30:32+00:00",
@@ -476,5 +500,5 @@
       "short": true
     }
   ],
-  "updated": "2026-12-27T09:07:33.929Z"
+  "updated": "2027-01-01T09:58:25.598Z"
 }
